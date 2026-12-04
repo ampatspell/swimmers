@@ -16,18 +16,30 @@ Arduino sketch that tests the **Waveshare RP2350-LCD-1.47-A** (RP2350A, 1.47" 17
 
 `LOG_*` (`src/base/util.h`) go over USB through `Serial`. `base_init` waits up to 2 s (`SERIAL_TIMEOUT_MS` in `base.cpp`) for something to open the port, so that `./tools/upload.sh` shows the log from the first line; without a reader the display stays dark that long.
 
+## Fishes
+
+`fishes_draw` (`src/fishes/fishes.h`) draws a frame of a 32 px piranha that swims or bites, scaled up 1 to 8 times. It leaves what's around the fish as it is, so fish can overlap.
+
+The tank (`src/fishes/tank.h`) moves a number of fish around and draws them on a full-size canvas (`src/base/canvas.h`, 110 KB of RAM), which it copies to the display about 30 times a second. How fast they swim, how much they avoid each other and how often they bite is at the top of `tank.cpp`.
+
+`tools/fishes/piranha.py` writes the purple fish of `assets/cavemen-sprite-sheet.png` to `src/fishes/generated/piranha_32x32.h`; don't edit that. Run `./tools/fishes/piranha.py` (needs `uv`) after changing the sheet. The rest of that sheet isn't used.
+
 ## Code style: modules with opaque types
 
 Same conventions as the user's timetable sketch (`../timetable`) and Pebble C projects. Write C-style code in C++ files (the GFX library is C++, so modules are `.cpp`).
 
 ```
 pico.ino                  #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
-src/app.cpp/.h            what the device does: the temperature on the display and the status log
+src/app.cpp/.h            what the device does: the fish on the display and the status log
 src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED, the temperature and the app
+src/base/canvas.cpp/.h    an off-screen buffer to draw on like on the display; owned by the module that creates it
 src/base/display.h        DisplayRef, the type of the library's display
 src/base/rgb_led.cpp/.h   the WS2812 LED, driven by PIO; owned by the base
 src/base/temperature.cpp/.h  the chip's built-in temperature sensor; owned by the base
 src/base/util.h           logging, guards
+src/fishes/fishes.cpp/.h  draws the fish sprites; owned by the app
+src/fishes/tank.cpp/.h    fish that swim around on the whole display; owned by the app
+src/fishes/generated/piranha_32x32.h  the sprites' pixels, palette and animations; generated, see Fishes
 src/<folder>/<name>.cpp/.h  one feature each
 ```
 

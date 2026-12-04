@@ -57,6 +57,7 @@ static DisplayRef prv_display_begin(void) {
 BaseRef base_init(void) {
   prv_serial_begin();
   LOG_INFO("Base starting");
+  randomSeed(rp2040.hwrand32()); // otherwise random() gives the same numbers after every start
 
   ALLOC_REF(BaseRef, base);
 
