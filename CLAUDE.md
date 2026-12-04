@@ -12,9 +12,9 @@ Arduino sketch that tests the **Waveshare RP2350-LCD-1.47-A** (RP2350A, 1.47" 17
   --build-path build .
 ```
 
-`./upload.sh` builds and uploads, then shows the serial log with `cat` until Ctrl-C. It stops a previous run's log first; the VS Code Serial Monitor tab has to be stopped by hand before uploading. The log starts about 2 s after boot: `arduino-cli upload` would wait 5 s more without `upload.wait_for_upload_port=false`, and `arduino-cli monitor` takes 2 s to start.
+`./tools/upload.sh` builds and uploads, then shows the serial log with `cat` until Ctrl-C. It stops a previous run's log first; the VS Code Serial Monitor tab has to be stopped by hand before uploading. The log starts about 2 s after boot: `arduino-cli upload` would wait 5 s more without `upload.wait_for_upload_port=false`, and `arduino-cli monitor` takes 2 s to start.
 
-`LOG_*` (`src/base/util.h`) go over USB through `Serial`. `base_init` waits up to 2 s (`SERIAL_TIMEOUT_MS` in `base.cpp`) for something to open the port, so that `./upload.sh` shows the log from the first line; without a reader the display stays dark that long.
+`LOG_*` (`src/base/util.h`) go over USB through `Serial`. `base_init` waits up to 2 s (`SERIAL_TIMEOUT_MS` in `base.cpp`) for something to open the port, so that `./tools/upload.sh` shows the log from the first line; without a reader the display stays dark that long.
 
 ## Code style: modules with opaque types
 
@@ -22,10 +22,11 @@ Same conventions as the user's timetable sketch (`../timetable`) and Pebble C pr
 
 ```
 pico.ino                  #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
-src/app.cpp/.h            what the device does: the test picture, the LED's colours and the status log
-src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED and the app
+src/app.cpp/.h            what the device does: the temperature on the display and the status log
+src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED, the temperature and the app
 src/base/display.h        DisplayRef, the type of the library's display
 src/base/rgb_led.cpp/.h   the WS2812 LED, driven by PIO; owned by the base
+src/base/temperature.cpp/.h  the chip's built-in temperature sensor; owned by the base
 src/base/util.h           logging, guards
 src/<folder>/<name>.cpp/.h  one feature each
 ```

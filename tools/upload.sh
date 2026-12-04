@@ -4,9 +4,9 @@
 # The VS Code Serial Monitor tab can't be closed from here: stop it there first, or the upload can fail because the port
 # is busy.
 #
-# Usage: ./upload.sh
+# Usage: ./tools/upload.sh
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli"
 PORT_TIMEOUT_S=10

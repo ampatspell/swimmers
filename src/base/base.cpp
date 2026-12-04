@@ -13,15 +13,18 @@
 #define LCD_BL 21
 #define RGB_LED_PIN 22
 
+#define TEMPERATURE_INTERVAL_MS 1000
+
 #define LCD_WIDTH 172
 #define LCD_HEIGHT 320
 #define DISPLAY_SPI_HZ 40000000
-#define DISPLAY_ROTATION 0       // quarter turns clockwise: 0 is portrait, 172 x 320
+#define DISPLAY_ROTATION 3       // quarter turns clockwise: 1 and 3 are landscape, 320 x 172
 #define DISPLAY_COLUMN_OFFSET 34 // the panel's 172 columns are centred in the controller's 240
 
 struct Base {
   DisplayRef display; // s_display, not owned
   RgbLedRef rgb_led;  // NULL if it didn't start
+  TemperatureRef temperature;
   AppRef app;
 };
 
@@ -62,6 +65,10 @@ BaseRef base_init(void) {
 
   // Not guarded: without the LED there's still something to see.
   base->rgb_led = rgb_led_init(RgbLedOptions{.pin = RGB_LED_PIN});
+  rgb_led_set_color(base->rgb_led, RgbLedColor{.r = 0, .g = 0, .b = 0}); // it keeps its colour through a reset
+
+  base->temperature = temperature_init(TemperatureOptions{.interval_ms = TEMPERATURE_INTERVAL_MS});
+  GUARD_INIT(base->temperature, base_deinit, base);
 
   base->app = app_init(AppOptions{.base = base}); // last: it uses the rest
   GUARD_INIT(base->app, base_deinit, base);
@@ -74,6 +81,7 @@ void base_loop(BaseRef base) {
   if (!base) {
     return;
   }
+  temperature_update(base->temperature);
   app_update(base->app);
   app_draw(base->app);
   delay(5); // let the CPU idle between updates
@@ -87,11 +95,16 @@ RgbLedRef base_get_rgb_led(BaseRef base) {
   return base ? base->rgb_led : NULL;
 }
 
+TemperatureRef base_get_temperature(BaseRef base) {
+  return base ? base->temperature : NULL;
+}
+
 void base_deinit(BaseRef base) {
   if (!base) {
     return;
   }
   app_deinit(base->app);
+  temperature_deinit(base->temperature);
   rgb_led_deinit(base->rgb_led);
   free(base);
 }
