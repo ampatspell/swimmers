@@ -1,0 +1,109 @@
+# pico
+
+Arduino sketch that tests the **Waveshare RP2350-LCD-1.47-A** (RP2350A, 1.47" 172x320 ST7789 LCD, WS2812 RGB LED). Board: `rp2040:rp2040:generic_rp2350`. Library: GFX Library for Arduino.
+
+## Build
+
+`arduino-cli` isn't on PATH; use the one bundled with the Arduino IDE. Board, options and port are in `.vscode/arduino.yaml`:
+
+```bash
+"/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli" compile \
+  --fqbn "rp2040:rp2040:generic_rp2350:$(sed -n 's/^configuration: //p' .vscode/arduino.yaml)" \
+  --build-path build .
+```
+
+`./upload.sh` builds and uploads, then shows the serial log with `cat` until Ctrl-C. It stops a previous run's log first; the VS Code Serial Monitor tab has to be stopped by hand before uploading. The log starts about 2 s after boot: `arduino-cli upload` would wait 5 s more without `upload.wait_for_upload_port=false`, and `arduino-cli monitor` takes 2 s to start.
+
+`LOG_*` (`src/base/util.h`) go over USB through `Serial`. `base_init` waits up to 2 s (`SERIAL_TIMEOUT_MS` in `base.cpp`) for something to open the port, so that `./upload.sh` shows the log from the first line; without a reader the display stays dark that long.
+
+## Code style: modules with opaque types
+
+Same conventions as the user's timetable sketch (`../timetable`) and Pebble C projects. Write C-style code in C++ files (the GFX library is C++, so modules are `.cpp`).
+
+```
+pico.ino                  #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
+src/app.cpp/.h            what the device does: the test picture, the LED's colours and the status log
+src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED and the app
+src/base/display.h        DisplayRef, the type of the library's display
+src/base/rgb_led.cpp/.h   the WS2812 LED, driven by PIO; owned by the base
+src/base/util.h           logging, guards
+src/<folder>/<name>.cpp/.h  one feature each
+```
+
+All code lives in `src/` (Arduino compiles `src/` recursively; other subfolders are ignored). Include siblings as `"name.h"`, and across folders by relative path (`"../ticker/ticker.h"`, `"../base/util.h"`). `Ticker` below is an example, not a module here.
+
+### Header
+
+```cpp
+#pragma once
+
+#include <Arduino.h>
+
+typedef struct Ticker *TickerRef;   // opaque: struct is only defined in ticker.cpp
+
+typedef void (*TickerHandler)(uint32_t now, void *context);
+
+// What it wraps, when the handler runs, ownership and limits.
+TickerRef ticker_init(uint32_t interval_ms, TickerHandler handler, void *context);
+void ticker_deinit(TickerRef ticker);
+```
+
+- Handle type is `<Name>Ref`, a pointer to an incomplete `struct <Name>`. Callers never see fields.
+- Functions are `<name>_<verb>`: `_init`, `_deinit`, `_get_<x>`, `_set_<x>`.
+- Callbacks always carry a `void *context`, passed at init and handed back on every call.
+  - One callback: `typedef void (*<Name>Handler)(..., void *context);`
+  - Several: a struct of function pointers passed by value; any member may be NULL.
+- UI components take one options struct by value, each field commented (units, constraints).
+- Document non-obvious behaviour in the header comment: when handlers fire (and don't), what 0/NULL means.
+- End the `_init` comment with who owns it, e.g. `// Owned by the app (app.h).` (or who creates it and who it's handed to).
+- No classes, no `new`/`delete`, no exceptions, no STL in module APIs.
+
+### Implementation
+
+```cpp
+#include "ticker.h"
+#include "../base/util.h"
+
+struct Ticker {
+  uint32_t interval_ms;
+  uint32_t last_ms;
+  TickerHandler handler;
+  void *context;
+};
+
+static void prv_fire(TickerRef ticker) { ... }   // private: prv_ prefix
+
+TickerRef ticker_init(uint32_t interval_ms, TickerHandler handler, void *context) {
+  GUARD_OPTIONS(interval_ms > 0, "Ticker interval must be > 0");
+  ALLOC_REF(TickerRef, ticker);
+  ticker->interval_ms = interval_ms;
+  ticker->handler = handler;
+  ticker->context = context;
+  return ticker;
+}
+
+void ticker_deinit(TickerRef ticker) {
+  if (!ticker) {
+    return;
+  }
+  free(ticker);
+}
+```
+
+- Includes: own header first, then `util.h`, then library headers.
+- Allocate with `ALLOC_REF(<Name>Ref, name)` (util.h): declares `name`, `calloc`s the struct zeroed, and logs and returns NULL if there's no memory. Allocate the struct first, before creating anything it holds. Structs hold only plain data and pointers.
+- Validate options at the top of `_init` with `GUARD_OPTIONS(<what valid options look like>, fmt, ...)` (util.h; logs and returns NULL). When something created later in `_init` fails, clean up with the module's own `_deinit` and return NULL: `GUARD_INIT(app->ticker, app_deinit, app)` (util.h). The struct is zeroed and every `_deinit` takes NULL, so it frees just what was created so far.
+- Every public function is NULL-safe: `_deinit(NULL)` is a no-op, getters return 0/NULL, setters return.
+- Setters return early when the value is unchanged; state setters call their change handler only on a real change.
+- Call handlers only if non-NULL: `if (x->handler) x->handler(..., x->context);`
+- Static functions use `prv_`, file-level statics use `s_`.
+- Global hardware/services (display, RGB LED) get one owning module. Modules keep no `static s_<name>` instance and don't refuse a second `_init`: its owner (`Base`, `App`, or the module it belongs to) creates it once and holds the only ref; say "create only one" in the header when a second would clash.
+- Arduino has no event loop: modules that need time get a `<name>_update(ref)`, which drives their handlers. `base_loop` calls `app_update` (state and input, no drawing) and `app_draw`; the app passes on to its features' `<name>_update` and `<name>_draw`.
+- `<name>_draw` runs on every loop, so it returns early unless something changed (`is_dirty`, set at init and on a change). Don't `delay()` in modules: compare `millis()` in `_update`.
+- The sketch creates `Base`, which creates `App`, which creates the features. `Base` holds the hardware refs, `App` the features' refs; each converts between its modules in its handlers. Deinit in reverse order of init.
+
+### Formatting
+
+Run `./tools/format.sh` after changing code: it runs `clang-format` (from Homebrew) on `pico.ino` and everything in `src/`.
+
+`.clang-format`: LLVM base, `IndentWidth: 2`, `UseTab: Never`, `PointerAlignment: Right`, `ColumnLimit: 120`, `AllowShortFunctionsOnASingleLine: None`.
