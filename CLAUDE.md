@@ -131,4 +131,4 @@ void ticker_deinit(TickerRef ticker) {
 
 Run `./tools/format.sh` after changing code: it runs `clang-format` (from Homebrew) on `pico.ino` and everything in `src/`.
 
-`.clang-format`: LLVM base, `IndentWidth: 2`, `UseTab: Never`, `PointerAlignment: Right`, `ColumnLimit: 120`, `AllowShortFunctionsOnASingleLine: None`.
+`.clang-format`: LLVM base, `IndentWidth: 2`, `UseTab: Never`, `PointerAlignment: Right`, `ColumnLimit: 140`, `AllowShortFunctionsOnASingleLine: None`.
