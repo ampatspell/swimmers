@@ -20,6 +20,11 @@
 #define AVOID_SPEED_Y 30.0f  // larger: fish pass above or below each other
 #define AVOID_MIN_SPEED 5.0f // along x: it slows down for others, but doesn't swim backwards
 
+// Going after prey (piranha_set_prey), a little.
+#define HUNT_TURN_CHANCE 3 // it turns toward the prey at all but one in this many changes of mind
+#define HUNT_SPEED_Y 12.0f // px a second, added to the speed it wants along y, toward the prey
+#define HUNT_DEPTH 0.15f   // in fish sizes: how far up into the prey it aims its mouth, from the prey's bottom
+
 #define BITE_MS (PIRANHA_BITE_FRAME_COUNT * FRAME_MS) // the animation, once
 #define BITE_CHANCE 4                                 // it bites at one in this many meetings
 #define ALONE_BITE_CHANCE 2                           // the same when it's alone, each time it has rested
@@ -52,6 +57,9 @@ struct Piranha {
   uint8_t phase;    // frames ahead of the others when swimming, so they aren't all in step
   bool is_arriving; // still coming in from outside the area
   bool is_leaving;  // on its way out, the way is_right says
+  bool has_prey;    // that it goes after
+  float prey_x;     // where it aims its mouth, px
+  float prey_y;
 };
 
 static float prv_random(float from, float to) {
@@ -90,7 +98,11 @@ static bool prv_is_meeting(PiranhaRef piranha, const PiranhaRef *school, uint8_t
 static void prv_choose_way(PiranhaRef piranha, uint32_t now) {
   if (now - piranha->decided_ms >= piranha->decision_ms) {
     prv_decide(piranha, now);
-    if (!piranha->is_leaving && random(TURN_CHANCE) == 0) {
+    if (piranha->is_leaving) {
+      // keeps going
+    } else if (piranha->has_prey && random(HUNT_TURN_CHANCE) != 0) {
+      piranha->is_right = piranha->prey_x > piranha->x + piranha->size / 2.0f;
+    } else if (random(TURN_CHANCE) == 0) {
       piranha->is_right = !piranha->is_right;
     }
   }
@@ -191,6 +203,10 @@ void piranha_steer(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, 
     float way_y = fabsf(dy) >= 1 ? dy / distance : (piranha < other ? -1 : 1);
     want_y += way_y * closeness * AVOID_SPEED_Y;
   }
+  if (piranha->has_prey && !piranha->is_leaving) {
+    float dy = piranha->prey_y - (piranha->y + piranha->size / 2.0f); // from its mouth
+    want_y += constrain(dy / piranha->size, -1.0f, 1.0f) * HUNT_SPEED_Y;
+  }
   want_x = piranha->is_right ? max(want_x, AVOID_MIN_SPEED) : min(want_x, -AVOID_MIN_SPEED);
 
   piranha->speed_x += (want_x - piranha->speed_x) * EASE * seconds;
@@ -207,6 +223,27 @@ void piranha_move(PiranhaRef piranha, float seconds) {
   prv_move(&piranha->y, &piranha->speed_y, piranha->min_y, piranha->max_y, seconds);
   if (piranha->is_arriving && piranha->x >= piranha->min_x && piranha->x <= piranha->max_x) {
     piranha->is_arriving = false;
+  }
+}
+
+void piranha_set_prey(PiranhaRef piranha, const DisplayRect *prey, uint8_t count) {
+  if (!piranha) {
+    return;
+  }
+  piranha->has_prey = false;
+  float mouth_x = prv_is_facing_right(piranha) ? piranha->x + piranha->size : piranha->x;
+  float mouth_y = piranha->y + piranha->size / 2.0f;
+  float nearest = 0;
+  for (int i = 0; prey && i < count; i++) {
+    float x = prey[i].x + prey[i].width / 2.0f;
+    float y = prey[i].y + prey[i].height - piranha->size * HUNT_DEPTH;
+    float distance = (x - mouth_x) * (x - mouth_x) + (y - mouth_y) * (y - mouth_y);
+    if (!piranha->has_prey || distance < nearest) {
+      piranha->has_prey = true;
+      piranha->prey_x = x;
+      piranha->prey_y = y;
+      nearest = distance;
+    }
   }
 }
 

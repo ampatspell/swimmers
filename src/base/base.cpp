@@ -66,13 +66,19 @@ BaseRef base_init(void) {
   GUARD_INIT(base->display, base_deinit, base);
 
   // Not guarded: without the LED there's still something to see.
-  base->rgb_led = rgb_led_init(RgbLedOptions{.pin = RGB_LED_PIN});
+  base->rgb_led = rgb_led_init(RgbLedOptions{
+      .pin = RGB_LED_PIN,
+  });
   rgb_led_set_color(base->rgb_led, RgbLedColor{.r = 0, .g = 0, .b = 0}); // it keeps its colour through a reset
 
-  base->temperature = temperature_init(TemperatureOptions{.interval_ms = TEMPERATURE_INTERVAL_MS});
+  base->temperature = temperature_init(TemperatureOptions{
+      .interval_ms = TEMPERATURE_INTERVAL_MS,
+  });
   GUARD_INIT(base->temperature, base_deinit, base);
 
-  base->app = app_init(AppOptions{.base = base}); // last: it uses the rest
+  base->app = app_init(AppOptions{
+      .base = base,
+  }); // last: it uses the rest
   GUARD_INIT(base->app, base_deinit, base);
 
   LOG_INFO("Base started");

@@ -7,7 +7,9 @@
 #define MIN_SPEED 30 // px a second, along x
 #define MAX_SPEED 55
 
-#define CLIMB_SPEED 8 // px a second, up, at scale 1, while it carries prey
+#define CLIMB_SPEED 8   // px a second, up, at scale 1, while it carries prey
+#define HUNT_SPEED 6    // px a second, up or down, at scale 1, toward prey ahead of it (pterodactyl_set_prey)
+#define HUNT_DEPTH 0.4f // of the prey's height, from its top: where its feet aim
 
 // In its frame at scale 1, px.
 #define FEET_X 28 // where it holds prey, under its belly
@@ -30,6 +32,7 @@ struct Pterodactyl {
   int16_t min_x; // of its top left corner, px, just outside the area
   int16_t max_x;
   int16_t min_y; // of its top left corner, px, before the glide
+  int16_t max_y;
   float y;       // of its top left corner, before the glide
   int16_t glide; // px up and down
   uint16_t glide_ms;
@@ -38,6 +41,8 @@ struct Pterodactyl {
   SpriteClip carried; // without a sheet when it carries nothing
   BloodRef blood;     // not owned; NULL: what it carries doesn't bleed
   float drip;         // seconds until what it carries drips next
+  bool has_prey;      // ahead of it, that it goes after
+  float prey_y;       // where its top left corner would be to meet it, px
 };
 
 static float prv_random(float from, float to) {
@@ -62,7 +67,8 @@ PterodactylRef pterodactyl_init(PterodactylOptions options) {
   pterodactyl->glide = glide;
   pterodactyl->glide_ms = random(MIN_GLIDE_MS, MAX_GLIDE_MS);
   pterodactyl->min_y = options.top + glide;
-  pterodactyl->y = prv_random(pterodactyl->min_y, options.bottom - height - glide);
+  pterodactyl->max_y = options.bottom - height - glide;
+  pterodactyl->y = prv_random(pterodactyl->min_y, pterodactyl->max_y);
 
   bool is_right = random(2) == 0;
   float speed = prv_random(MIN_SPEED, MAX_SPEED) * options.scale;
@@ -106,6 +112,27 @@ void pterodactyl_move(PterodactylRef pterodactyl, uint32_t now, float seconds) {
   if (pterodactyl->carried.sheet) {
     pterodactyl->y = max(pterodactyl->y - CLIMB_SPEED * pterodactyl->scale * seconds, (float)pterodactyl->min_y);
     prv_drip(pterodactyl, now, seconds);
+  } else if (pterodactyl->has_prey) {
+    float step = HUNT_SPEED * pterodactyl->scale * seconds;
+    float y = pterodactyl->y + constrain(pterodactyl->prey_y - pterodactyl->y, -step, step);
+    pterodactyl->y = constrain(y, (float)pterodactyl->min_y, (float)pterodactyl->max_y);
+  }
+}
+
+void pterodactyl_set_prey(PterodactylRef pterodactyl, const DisplayRect *prey, uint8_t count) {
+  if (!pterodactyl) {
+    return;
+  }
+  pterodactyl->has_prey = false;
+  float feet_x = pterodactyl->x + FEET_X * pterodactyl->scale;
+  float nearest = 0;
+  for (int i = 0; prey && i < count; i++) {
+    float ahead = (prey[i].x + prey[i].width / 2.0f - feet_x) * (pterodactyl->speed > 0 ? 1 : -1);
+    if (ahead > 0 && (!pterodactyl->has_prey || ahead < nearest)) {
+      pterodactyl->has_prey = true;
+      pterodactyl->prey_y = prey[i].y + prey[i].height * HUNT_DEPTH - FEET_Y * pterodactyl->scale;
+      nearest = ahead;
+    }
   }
 }
 

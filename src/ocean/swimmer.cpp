@@ -241,6 +241,10 @@ bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey) {
   if (!swimmer || !swimmer->person->is_prey || swimmer->is_sinking || swimmer->is_snatched) {
     return false;
   }
+  // Only where all of him can be seen, so that nobody bites or snatches him outside of it.
+  if (swimmer->x < swimmer->min_x || swimmer->x > swimmer->max_x) {
+    return false;
+  }
   if (prey) {
     *prey = DisplayRect{.x = (int16_t)lroundf(swimmer->x),
                         .y = (int16_t)lroundf(swimmer->y + swimmer->rise),

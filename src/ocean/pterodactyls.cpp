@@ -24,12 +24,14 @@ static void prv_arrive(PterodactylsRef pterodactyls, uint32_t now) {
     return;
   }
   PterodactylsOptions *options = &pterodactyls->options;
-  PterodactylRef pterodactyl = pterodactyl_init(PterodactylOptions{.scale = options->scale,
-                                                                   .left = options->left,
-                                                                   .top = options->top,
-                                                                   .right = options->right,
-                                                                   .bottom = options->bottom,
-                                                                   .blood = options->blood});
+  PterodactylRef pterodactyl = pterodactyl_init(PterodactylOptions{
+      .scale = options->scale,
+      .left = options->left,
+      .top = options->top,
+      .right = options->right,
+      .bottom = options->bottom,
+      .blood = options->blood,
+  });
   if (pterodactyl) { // without memory, or room, none comes this time
     pterodactyls->flock[pterodactyls->count++] = pterodactyl;
   }
@@ -67,6 +69,15 @@ void pterodactyls_update(PterodactylsRef pterodactyls, uint32_t now, float secon
   }
   prv_remove_gone(pterodactyls);
   prv_arrive(pterodactyls, now);
+}
+
+void pterodactyls_set_prey(PterodactylsRef pterodactyls, const DisplayRect *prey, uint8_t count) {
+  if (!pterodactyls) {
+    return;
+  }
+  for (int i = 0; i < pterodactyls->count; i++) {
+    pterodactyl_set_prey(pterodactyls->flock[i], prey, count);
+  }
 }
 
 bool pterodactyls_snatch(PterodactylsRef pterodactyls, DisplayRect prey, SpriteClip carried) {

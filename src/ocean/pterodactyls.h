@@ -28,6 +28,10 @@ PterodactylsRef pterodactyls_init(PterodactylsOptions options);
 // Moves them all by `seconds`, and lets one come when it's time. `now` is millis(). No drawing. No-op for NULL.
 void pterodactyls_update(PterodactylsRef pterodactyls, uint32_t now, float seconds);
 
+// Lets each of them go after the nearest of `prey` ahead of it (rects in display px; `count` of them), a little
+// (pterodactyl_set_prey). Call before pterodactyls_update. No-op for NULL.
+void pterodactyls_set_prey(PterodactylsRef pterodactyls, const DisplayRect *prey, uint8_t count);
+
 // Lets the first of them that isn't carrying anything and whose feet are at the prey (a rect in display px) snatch it
 // (pterodactyl_snatch), and carry it off looking like `carried`. Returns whether one did. false for NULL.
 bool pterodactyls_snatch(PterodactylsRef pterodactyls, DisplayRect prey, SpriteClip carried);

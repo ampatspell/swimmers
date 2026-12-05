@@ -41,7 +41,8 @@ void swimmer_move(SwimmerRef swimmer, float seconds);
 void swimmer_leave(SwimmerRef swimmer);
 
 // Whether he can be bitten or snatched, and where: all of his frame, in display px. Only a caveman who isn't sinking or
-// snatched yet is, arriving or leaving or not. false for NULL.
+// snatched yet is, and only while all of him is in his area (left to right), not partly outside on his way in or out.
+// false for NULL.
 bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey);
 
 // How he looks when he's carried off: panicking, at his scale. A clip without a sheet for NULL or one who isn't prey.

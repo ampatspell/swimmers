@@ -43,6 +43,11 @@ void piranha_bite(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, u
 // holding on to other prey already.
 bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t hold_ms, uint32_t now);
 
+// Lets it go after the nearest of `prey` (rects in display px; `count` of them), a little: it turns toward it more
+// often than not when it changes its mind, and swims up or down toward it. 0 or NULL: it swims as it likes. The prey
+// is kept until the next call. No-op for NULL.
+void piranha_set_prey(PiranhaRef piranha, const DisplayRect *prey, uint8_t count);
+
 // Sends it out of the area, the nearer way left or right. It doesn't turn back, and is gone once it's all outside
 // (piranha_is_gone). No-op for NULL or if it's leaving already.
 void piranha_leave(PiranhaRef piranha);

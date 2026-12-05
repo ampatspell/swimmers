@@ -27,6 +27,11 @@ PterodactylRef pterodactyl_init(PterodactylOptions options);
 // millis(). No-op for NULL.
 void pterodactyl_move(PterodactylRef pterodactyl, uint32_t now, float seconds);
 
+// Lets it go after the nearest of `prey` ahead of it (rects in display px; `count` of them), a little: it flies up or
+// down toward where its feet would meet it, as far as its area lets it. 0 or NULL, or with prey already: it keeps its
+// height. The prey is kept until the next call. No-op for NULL.
+void pterodactyl_set_prey(PterodactylRef pterodactyl, const DisplayRect *prey, uint8_t count);
+
 // Snatches prey, if it isn't carrying any yet and its feet are at it: within PTERODACTYL_REACH of the rect, in display
 // px. From then on it draws `carried` hanging below it, until it's gone. Returns whether it did. false for NULL.
 bool pterodactyl_snatch(PterodactylRef pterodactyl, DisplayRect prey, SpriteClip carried);

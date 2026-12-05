@@ -47,6 +47,10 @@ SwimmersRef swimmers_init(SwimmersOptions options);
 // `now` is millis(). No drawing. No-op for NULL.
 void swimmers_update(SwimmersRef swimmers, uint32_t now, float seconds);
 
+// Fills `prey` with where each swimmer who's prey is (swimmer_get_prey), in display px, up to max_count of them, so
+// that hunters can go after them. Returns how many. 0 for NULL.
+uint8_t swimmers_get_prey(SwimmersRef swimmers, DisplayRect *prey, uint8_t max_count);
+
 // Draws them all on the display, at `now` (millis()). Draws every time, over what's there, which the caller clears
 // first. No-op for NULL.
 void swimmers_draw(SwimmersRef swimmers, DisplayRef display, uint32_t now);

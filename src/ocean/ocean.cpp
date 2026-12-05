@@ -38,7 +38,10 @@ OceanRef ocean_init(OceanOptions options) {
 
   ALLOC_REF(OceanRef, ocean);
   ocean->options = options;
-  ocean->canvas = canvas_init(CanvasOptions{.width = size.width, .height = size.height});
+  ocean->canvas = canvas_init(CanvasOptions{
+      .width = size.width,
+      .height = size.height,
+  });
   GUARD_INIT(ocean->canvas, ocean_deinit, ocean);
   ocean->last_ms = millis();
   ocean->is_dirty = true;

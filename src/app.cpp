@@ -45,7 +45,9 @@ AppRef app_init(AppOptions options) {
   DisplayRef display = base_get_display(app->base);
   DisplaySize size = display_get_size(display);
   int16_t water_top = lroundf(size.height * WATER_TOP);
-  app->surface = surface_init(SurfaceOptions{.top = water_top});
+  app->surface = surface_init(SurfaceOptions{
+      .top = water_top,
+  });
   GUARD_INIT(app->surface, app_deinit, app);
   app->blood = blood_init(BloodOptions{
       .surface = app->surface,
@@ -55,42 +57,50 @@ AppRef app_init(AppOptions options) {
       .water = BACKGROUND_COLOR,
   });
   GUARD_INIT(app->blood, app_deinit, app);
-  app->piranhas = piranhas_init(PiranhasOptions{.min_count = FISH_MIN_COUNT,
-                                                .max_count = FISH_MAX_COUNT,
-                                                .scale = FISH_SCALE,
-                                                .left = 0,
-                                                .top = surface_get_lowest(app->surface), // always in the water
-                                                .right = size.width,
-                                                .bottom = size.height});
+  app->piranhas = piranhas_init(PiranhasOptions{
+      .min_count = FISH_MIN_COUNT,
+      .max_count = FISH_MAX_COUNT,
+      .scale = FISH_SCALE,
+      .left = 0,
+      .top = surface_get_lowest(app->surface), // always in the water
+      .right = size.width,
+      .bottom = size.height,
+  });
   GUARD_INIT(app->piranhas, app_deinit, app);
-  app->swimmers = swimmers_init(SwimmersOptions{.min_count = PEOPLE_MIN_COUNT,
-                                                .max_count = PEOPLE_MAX_COUNT,
-                                                .scale = PEOPLE_SCALE,
-                                                .left = 0,
-                                                .right = size.width,
-                                                .water_y = water_top,
-                                                .surface = app->surface,
-                                                .bottom = size.height,
-                                                .blood = app->blood,
-                                                .handlers = {.bite = prv_bite_handler, .snatch = prv_snatch_handler},
-                                                .context = app});
+  app->swimmers = swimmers_init(SwimmersOptions{
+      .min_count = PEOPLE_MIN_COUNT,
+      .max_count = PEOPLE_MAX_COUNT,
+      .scale = PEOPLE_SCALE,
+      .left = 0,
+      .right = size.width,
+      .water_y = water_top,
+      .surface = app->surface,
+      .bottom = size.height,
+      .blood = app->blood,
+      .handlers = {.bite = prv_bite_handler, .snatch = prv_snatch_handler},
+      .context = app,
+  });
   GUARD_INIT(app->swimmers, app_deinit, app);
-  app->pterodactyls = pterodactyls_init(PterodactylsOptions{.max_count = PTERODACTYL_MAX_COUNT,
-                                                            .scale = PTERODACTYL_SCALE,
-                                                            .left = 0,
-                                                            .top = 0,
-                                                            .right = size.width,
-                                                            .bottom = (int16_t)(water_top + PTERODACTYL_DIP),
-                                                            .blood = app->blood});
+  app->pterodactyls = pterodactyls_init(PterodactylsOptions{
+      .max_count = PTERODACTYL_MAX_COUNT,
+      .scale = PTERODACTYL_SCALE,
+      .left = 0,
+      .top = 0,
+      .right = size.width,
+      .bottom = (int16_t)(water_top + PTERODACTYL_DIP),
+      .blood = app->blood,
+  });
   GUARD_INIT(app->pterodactyls, app_deinit, app);
-  app->ocean = ocean_init(OceanOptions{.display = display,
-                                       .piranhas = app->piranhas,
-                                       .swimmers = app->swimmers,
-                                       .pterodactyls = app->pterodactyls,
-                                       .surface = app->surface,
-                                       .blood = app->blood,
-                                       .sky = SKY_COLOR,
-                                       .water = BACKGROUND_COLOR});
+  app->ocean = ocean_init(OceanOptions{
+      .display = display,
+      .piranhas = app->piranhas,
+      .swimmers = app->swimmers,
+      .pterodactyls = app->pterodactyls,
+      .surface = app->surface,
+      .blood = app->blood,
+      .sky = SKY_COLOR,
+      .water = BACKGROUND_COLOR,
+  });
   GUARD_INIT(app->ocean, app_deinit, app);
   return app;
 }
@@ -99,6 +109,11 @@ void app_update(AppRef app) {
   if (!app) {
     return;
   }
+  // The hunters see where the cavemen are, and go after them a little.
+  DisplayRect prey[SWIMMERS_MAX_COUNT];
+  uint8_t count = swimmers_get_prey(app->swimmers, prey, SWIMMERS_MAX_COUNT);
+  piranhas_set_prey(app->piranhas, prey, count);
+  pterodactyls_set_prey(app->pterodactyls, prey, count);
   ocean_update(app->ocean);
 }
 

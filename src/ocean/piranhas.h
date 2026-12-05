@@ -30,6 +30,10 @@ void piranhas_update(PiranhasRef piranhas, uint32_t now, float seconds);
 // (piranha_bite_prey). Returns whether one did. false for NULL.
 bool piranhas_bite_prey(PiranhasRef piranhas, DisplayRect prey, uint32_t hold_ms, uint32_t now);
 
+// Lets one of them, the hunter, go after the nearest of `prey` (rects in display px; `count` of them), a little
+// (piranha_set_prey). Another becomes the hunter when it leaves. Call before piranhas_update. No-op for NULL.
+void piranhas_set_prey(PiranhasRef piranhas, const DisplayRect *prey, uint8_t count);
+
 // Draws them all on the display, with their animations at `now` (millis()). Draws every time, over what's there, which
 // the caller clears first. No-op for NULL.
 void piranhas_draw(PiranhasRef piranhas, DisplayRef display, uint32_t now);

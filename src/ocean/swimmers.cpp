@@ -15,15 +15,17 @@ struct Swimmers {
 
 static SwimmerRef prv_create(SwimmersRef swimmers, bool is_arriving, float start_x) {
   SwimmersOptions *options = &swimmers->options;
-  return swimmer_init(SwimmerOptions{.scale = options->scale,
-                                     .left = options->left,
-                                     .right = options->right,
-                                     .water_y = options->water_y,
-                                     .surface = options->surface,
-                                     .bottom = options->bottom,
-                                     .start_x = start_x,
-                                     .is_arriving = is_arriving,
-                                     .blood = options->blood});
+  return swimmer_init(SwimmerOptions{
+      .scale = options->scale,
+      .left = options->left,
+      .right = options->right,
+      .water_y = options->water_y,
+      .surface = options->surface,
+      .bottom = options->bottom,
+      .start_x = start_x,
+      .is_arriving = is_arriving,
+      .blood = options->blood,
+  });
 }
 
 // Now and then one more swims in, or one swims out.
@@ -106,6 +108,17 @@ SwimmersRef swimmers_init(SwimmersOptions options) {
   swimmers->changed_ms = millis();
   swimmers->change_ms = random(MIN_CHANGE_MS, MAX_CHANGE_MS);
   return swimmers;
+}
+
+uint8_t swimmers_get_prey(SwimmersRef swimmers, DisplayRect *prey, uint8_t max_count) {
+  if (!swimmers || !prey) {
+    return 0;
+  }
+  uint8_t count = 0;
+  for (int i = 0; i < swimmers->count && count < max_count; i++) {
+    count += swimmer_get_prey(swimmers->people[i], &prey[count]);
+  }
+  return count;
 }
 
 void swimmers_update(SwimmersRef swimmers, uint32_t now, float seconds) {

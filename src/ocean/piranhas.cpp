@@ -11,17 +11,20 @@ struct Piranhas {
   uint32_t change_ms;                  // how long until the next
   uint8_t count;                       // of fish, those on their way out included
   PiranhaRef fish[PIRANHAS_MAX_COUNT]; // the first count of them
+  PiranhaRef hunter;                   // one of them that goes after prey; NULL: none yet
 };
 
 static PiranhaRef prv_create(PiranhasRef piranhas, bool is_arriving, float start_y) {
   PiranhasOptions *options = &piranhas->options;
-  return piranha_init(PiranhaOptions{.scale = options->scale,
-                                     .left = options->left,
-                                     .top = options->top,
-                                     .right = options->right,
-                                     .bottom = options->bottom,
-                                     .start_y = start_y,
-                                     .is_arriving = is_arriving});
+  return piranha_init(PiranhaOptions{
+      .scale = options->scale,
+      .left = options->left,
+      .top = options->top,
+      .right = options->right,
+      .bottom = options->bottom,
+      .start_y = start_y,
+      .is_arriving = is_arriving,
+  });
 }
 
 // Now and then one more swims in, or one swims out.
@@ -58,6 +61,9 @@ static void prv_change(PiranhasRef piranhas, uint32_t now) {
 static void prv_remove_gone(PiranhasRef piranhas) {
   for (int i = piranhas->count - 1; i >= 0; i--) {
     if (piranha_is_gone(piranhas->fish[i])) {
+      if (piranhas->fish[i] == piranhas->hunter) {
+        piranhas->hunter = NULL;
+      }
       piranha_deinit(piranhas->fish[i]);
       piranhas->count--;
       piranhas->fish[i] = piranhas->fish[piranhas->count];
@@ -103,6 +109,30 @@ void piranhas_update(PiranhasRef piranhas, uint32_t now, float seconds) {
   }
   prv_remove_gone(piranhas);
   prv_change(piranhas, now);
+}
+
+void piranhas_set_prey(PiranhasRef piranhas, const DisplayRect *prey, uint8_t count) {
+  if (!piranhas) {
+    return;
+  }
+  if (piranhas->hunter && piranha_is_leaving(piranhas->hunter)) {
+    piranha_set_prey(piranhas->hunter, NULL, 0);
+    piranhas->hunter = NULL;
+  }
+  if (!piranhas->hunter) {
+    uint8_t staying = 0;
+    for (int i = 0; i < piranhas->count; i++) {
+      staying += !piranha_is_leaving(piranhas->fish[i]);
+    }
+    uint8_t hunter = staying ? random(staying) : 0; // the how-manyth of those staying
+    for (int i = 0; staying && i < piranhas->count; i++) {
+      if (!piranha_is_leaving(piranhas->fish[i]) && hunter-- == 0) {
+        piranhas->hunter = piranhas->fish[i];
+        break;
+      }
+    }
+  }
+  piranha_set_prey(piranhas->hunter, prey, count);
 }
 
 bool piranhas_bite_prey(PiranhasRef piranhas, DisplayRect prey, uint32_t hold_ms, uint32_t now) {

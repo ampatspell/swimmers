@@ -13,11 +13,6 @@
 #define MIN_CLOUD_RADIUS 3 // px, that it grows to
 #define MAX_CLOUD_RADIUS 6
 
-// A cloud is drawn as rings, from its edge, mostly water, to its middle, all blood; every cloud's edge first, then
-// every cloud's next ring, and so on, so that clouds that overlap run together instead of showing their circles.
-#define CLOUD_RINGS 3
-#define CLOUD_EDGE 0.7f // how much of the water there is in a cloud's edge, 0 to 1
-
 #define DROP_COLOR RGB565(235, 45, 45)   // flying
 #define DROP_COLOR_2 RGB565(190, 25, 30) // every other one, darker
 #define CLOUD_COLOR RGB565(205, 35, 40)  // a cloud as it starts, before it fades
@@ -130,31 +125,20 @@ void blood_draw(BloodRef blood, DisplayRef display) {
   }
   for (int i = 0; i < BLOOD_MAX_DROPS; i++) {
     Drop *drop = &blood->drops[i];
-    if (drop->is_alive && !drop->is_cloud) {
-      display->fillRect(lroundf(drop->x), lroundf(drop->y), drop->radius, drop->radius + 1,
-                        i % 2 ? DROP_COLOR_2 : DROP_COLOR);
+    if (!drop->is_alive) {
+      continue;
     }
-  }
-  uint16_t water = blood->options.water;
-  for (int ring = 0; ring < CLOUD_RINGS; ring++) {
-    float size = (float)(CLOUD_RINGS - ring) / CLOUD_RINGS;                 // of the cloud's radius
-    float edge = CLOUD_EDGE * (CLOUD_RINGS - 1 - ring) / (CLOUD_RINGS - 1); // of the water in it
-    for (int i = 0; i < BLOOD_MAX_DROPS; i++) {
-      Drop *drop = &blood->drops[i];
-      if (!drop->is_alive || !drop->is_cloud) {
-        continue;
-      }
-      // Grows quickly to its size, and fades into the water slowly, the most at the end.
-      float age = (float)drop->age_ms / drop->life_ms;
-      float radius = drop->radius * min(1.0f, 0.4f + age * 3) * size;
-      if (radius < 0.5f && ring > 0) {
-        continue;
-      }
-      float fade = age * age;
-      float t = fade + (1 - fade) * edge;
-      uint16_t color = prv_mix(drop->age_ms < 80 ? SPLASH_COLOR : CLOUD_COLOR, water, t * 32);
-      display->fillCircle(lroundf(drop->x), lroundf(drop->y), lroundf(radius), color);
+    int16_t x = lroundf(drop->x);
+    int16_t y = lroundf(drop->y);
+    if (!drop->is_cloud) {
+      display->fillRect(x, y, drop->radius, drop->radius + 1, i % 2 ? DROP_COLOR_2 : DROP_COLOR);
+      continue;
     }
+    // Grows quickly to its size, and fades into the water slowly, the most at the end.
+    float age = (float)drop->age_ms / drop->life_ms;
+    int16_t radius = lroundf(drop->radius * min(1.0f, 0.4f + age * 3));
+    uint16_t color = drop->age_ms < 80 ? SPLASH_COLOR : prv_mix(CLOUD_COLOR, blood->options.water, age * age * 32);
+    display->fillCircle(x, y, radius, color);
   }
 }
 
