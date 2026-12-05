@@ -15,23 +15,26 @@
 #define MAX_DECISION_MS 8000
 #define TURN_CHANCE 5 // it turns around at one in this many
 
-#define AVOID_DISTANCE 1.1f // in swimmer widths: closer than this in front of it, another is in its way
+#define SINK_SPEED 30 // px a second, down, at scale 1
 
 #define BOB_HEIGHT 1.5f // px up and down, at scale 1
 #define MIN_BOB_MS 1200 // for once up and down
 #define MAX_BOB_MS 2000
 
-// Who can swim: a sheet and its swimming animation.
+// Who can swim: a sheet, its swimming animation, and whether piranhas bite them.
 typedef struct {
   const SpriteSheet *sheet;
   uint8_t animation;
+  bool is_prey;
+  uint8_t sink_animation; // when bitten, if is_prey, for the first half of the way down
+  uint8_t sunk_animation; // for the rest of the way
 } Person;
 
 static const Person s_people[] = {
-    {&caveman_dark_sheet, CAVEMAN_ANIMATION_SWIM},
-    {&caveman_red_sheet, CAVEMAN_ANIMATION_SWIM},
-    {&cavewoman_blonde_sheet, CAVEWOMAN_ANIMATION_SWIM},
-    {&cavewoman_dark_sheet, CAVEWOMAN_ANIMATION_SWIM},
+    {&caveman_dark_sheet, CAVEMAN_ANIMATION_SWIM, true, CAVEMAN_ANIMATION_PANIC, CAVEMAN_ANIMATION_IDLE},
+    {&caveman_red_sheet, CAVEMAN_ANIMATION_SWIM, true, CAVEMAN_ANIMATION_PANIC, CAVEMAN_ANIMATION_IDLE},
+    {&cavewoman_blonde_sheet, CAVEWOMAN_ANIMATION_SWIM, false, 0, 0},
+    {&cavewoman_dark_sheet, CAVEWOMAN_ANIMATION_SWIM, false, 0, 0},
 };
 #define PEOPLE_COUNT (sizeof(s_people) / sizeof(s_people[0]))
 
@@ -41,17 +44,22 @@ struct Swimmer {
   int16_t width; // px
   int16_t min_x; // of its top left corner, px
   int16_t max_x;
-  int16_t y;     // of its top left corner, before the bob
-  float x;       // of the top left corner, px
-  float speed;   // along x, negative is left
-  float cruise;  // the speed it wants, either way
-  bool is_right; // the way it wants to go; it faces the way it goes
+  int16_t y;       // of its top left corner, before the bob
+  int16_t height;  // px
+  int16_t water_y; // px
+  int16_t bottom;  // px: sunk below this, it's gone
+  float depth;     // px it has sunk
+  float x;         // of the top left corner, px
+  float speed;     // along x, negative is left
+  float cruise;    // the speed it wants, either way
+  bool is_right;   // the way it wants to go; it faces the way it goes
   uint32_t decided_ms;
   uint32_t decision_ms; // how long until it changes its speed
   uint16_t bob_ms;      // for once up and down
   uint8_t phase;        // frames ahead of the others, so they aren't all in step
   bool is_arriving;     // still coming in from outside
   bool is_leaving;      // on its way out, the way is_right says
+  bool is_sinking;      // bitten; it doesn't swim any more
 };
 
 static float prv_random(float from, float to) {
@@ -68,19 +76,13 @@ static bool prv_is_facing_right(SwimmerRef swimmer) {
   return swimmer->speed == 0 ? swimmer->is_right : swimmer->speed > 0;
 }
 
-// Whether another of the crowd is close in front of it, the way it wants to go.
-static bool prv_is_blocked(SwimmerRef swimmer, const SwimmerRef *crowd, uint8_t count) {
-  for (int i = 0; i < count; i++) {
-    SwimmerRef other = crowd[i];
-    if (!other || other == swimmer || other->is_arriving || other->is_leaving) {
-      continue;
-    }
-    float ahead = swimmer->is_right ? other->x - swimmer->x : swimmer->x - other->x;
-    if (ahead > 0 && ahead < swimmer->width * AVOID_DISTANCE) {
-      return true;
-    }
+// Its animation: swimming, or sinking, panicking and then still from halfway down.
+static uint8_t prv_get_animation(SwimmerRef swimmer) {
+  if (!swimmer->is_sinking) {
+    return swimmer->person->animation;
   }
-  return false;
+  bool is_halfway = swimmer->depth >= (swimmer->bottom - swimmer->y) / 2.0f;
+  return is_halfway ? swimmer->person->sunk_animation : swimmer->person->sink_animation;
 }
 
 // Along x; stops at the edges.
@@ -106,7 +108,10 @@ SwimmerRef swimmer_init(SwimmerOptions options) {
   swimmer->width = width;
   swimmer->min_x = options.left;
   swimmer->max_x = options.right - width;
-  swimmer->y = options.water_y - sprite_get_height(person->sheet, options.scale) / 2;
+  swimmer->height = sprite_get_height(person->sheet, options.scale);
+  swimmer->y = options.water_y - swimmer->height / 2;
+  swimmer->water_y = options.water_y;
+  swimmer->bottom = options.bottom;
 
   uint32_t now = millis();
   prv_decide(swimmer, now);
@@ -123,8 +128,8 @@ SwimmerRef swimmer_init(SwimmerOptions options) {
   return swimmer;
 }
 
-void swimmer_steer(SwimmerRef swimmer, const SwimmerRef *crowd, uint8_t count, uint32_t now, float seconds) {
-  if (!swimmer) {
+void swimmer_steer(SwimmerRef swimmer, uint32_t now, float seconds) {
+  if (!swimmer || swimmer->is_sinking) {
     return;
   }
   if (now - swimmer->decided_ms >= swimmer->decision_ms) {
@@ -140,8 +145,6 @@ void swimmer_steer(SwimmerRef swimmer, const SwimmerRef *crowd, uint8_t count, u
     swimmer->is_right = true;
   } else if (swimmer->x > swimmer->max_x - EDGE_DISTANCE) {
     swimmer->is_right = false;
-  } else if (!swimmer->is_arriving && prv_is_blocked(swimmer, crowd, count)) {
-    swimmer->is_right = !swimmer->is_right;
   }
   float want = swimmer->is_right ? swimmer->cruise : -swimmer->cruise;
   swimmer->speed += (want - swimmer->speed) * EASE * seconds;
@@ -149,6 +152,10 @@ void swimmer_steer(SwimmerRef swimmer, const SwimmerRef *crowd, uint8_t count, u
 
 void swimmer_move(SwimmerRef swimmer, float seconds) {
   if (!swimmer) {
+    return;
+  }
+  if (swimmer->is_sinking) {
+    swimmer->depth += SINK_SPEED * swimmer->scale * seconds;
     return;
   }
   // Coming in or going out, it can be up to all of itself outside the area.
@@ -159,8 +166,31 @@ void swimmer_move(SwimmerRef swimmer, float seconds) {
   }
 }
 
+bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey) {
+  if (!swimmer || !swimmer->person->is_prey || swimmer->is_sinking) {
+    return false;
+  }
+  if (prey) {
+    *prey = DisplayRect{.x = (int16_t)lroundf(swimmer->x),
+                        .y = swimmer->water_y,
+                        .width = swimmer->width,
+                        .height = (int16_t)(swimmer->y + swimmer->height - swimmer->water_y)};
+  }
+  return true;
+}
+
+void swimmer_sink(SwimmerRef swimmer) {
+  if (!swimmer_get_prey(swimmer, NULL)) {
+    return;
+  }
+  swimmer->is_right = prv_is_facing_right(swimmer);
+  swimmer->speed = 0;
+  swimmer->is_sinking = true;
+  swimmer->is_arriving = false;
+}
+
 void swimmer_leave(SwimmerRef swimmer) {
-  if (!swimmer || swimmer->is_leaving) {
+  if (!swimmer || swimmer->is_leaving || swimmer->is_sinking) {
     return;
   }
   swimmer->is_leaving = true;
@@ -169,10 +199,13 @@ void swimmer_leave(SwimmerRef swimmer) {
 }
 
 bool swimmer_is_leaving(SwimmerRef swimmer) {
-  return swimmer && swimmer->is_leaving;
+  return swimmer && (swimmer->is_leaving || swimmer->is_sinking);
 }
 
 bool swimmer_is_gone(SwimmerRef swimmer) {
+  if (swimmer && swimmer->is_sinking) {
+    return swimmer->y + swimmer->depth >= swimmer->bottom;
+  }
   if (!swimmer || !swimmer->is_leaving) {
     return false;
   }
@@ -183,12 +216,13 @@ void swimmer_draw(SwimmerRef swimmer, DisplayRef display, uint32_t now) {
   if (!swimmer || !display) {
     return;
   }
-  float bob = sinf(2 * PI * (now % swimmer->bob_ms) / swimmer->bob_ms) * BOB_HEIGHT * swimmer->scale;
+  float bob =
+      swimmer->is_sinking ? 0 : sinf(2 * PI * (now % swimmer->bob_ms) / swimmer->bob_ms) * BOB_HEIGHT * swimmer->scale;
   sprite_draw(SpriteDrawOptions{.display = display,
                                 .sheet = swimmer->person->sheet,
                                 .x = (int16_t)lroundf(swimmer->x),
-                                .y = (int16_t)lroundf(swimmer->y + bob),
-                                .animation = swimmer->person->animation,
+                                .y = (int16_t)lroundf(swimmer->y + swimmer->depth + bob),
+                                .animation = prv_get_animation(swimmer),
                                 .frame = now / FRAME_MS + swimmer->phase,
                                 .scale = swimmer->scale,
                                 .is_flipped = !prv_is_facing_right(swimmer)});

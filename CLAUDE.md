@@ -18,7 +18,7 @@ Arduino sketch that tests the **Waveshare RP2350-LCD-1.47-A** (RP2350A, 1.47" 17
 
 ## Ocean
 
-The ocean (`src/ocean/ocean.h`) is water from 15% of the display's height down, with sky above. A school of piranhas (`src/ocean/piranhas.h`, each one `src/ocean/piranha.h`) swims around in it, between a least and a most number of them (`app.cpp`): now and then one swims in from a side, or one swims out. A crowd of cavemen and cavewomen (`src/ocean/swimmers.h`, each one `src/ocean/swimmer.h`) swims the same way along the surface, half in the water, over the fish. The ocean draws them on a full-size canvas (`src/base/canvas.h`, 110 KB of RAM), which it copies to the display about 30 times a second. Where the water starts, how many fish and swimmers there are and how large is at the top of `app.cpp`, which creates the school and the crowd and hands them to the ocean; how often a fish or swimmer comes or goes at the top of `piranhas.cpp` and `swimmers.cpp`; how fast the fish swim, how much they avoid each other and how often they bite is at the top of `piranha.cpp`; how fast people swim and bob at the top of `swimmer.cpp`.
+The ocean (`src/ocean/ocean.h`) is water from 40% of the display's height down, with sky above. A school of piranhas (`src/ocean/piranhas.h`, each one `src/ocean/piranha.h`) swims around in it, between a least and a most number of them (`app.cpp`): now and then one swims in from a side, or one swims out. A crowd of cavemen and cavewomen (`src/ocean/swimmers.h`, each one `src/ocean/swimmer.h`) swims the same way along the surface, half in the water, over the fish, passing each other. A piranha whose mouth comes close to a caveman (not a cavewoman) bites him, and he sinks out of sight; the app connects the two in the swimmers' bite handler. Now and then a pterodactyl (`src/ocean/pterodactyls.h`, each one `src/ocean/pterodactyl.h`) flies across the sky, over everyone. The ocean draws them on a full-size canvas (`src/base/canvas.h`, 110 KB of RAM), which it copies to the display about 30 times a second. Where the water starts, how many fish, swimmers and pterodactyls there are and how large is at the top of `app.cpp`, which creates them and hands them to the ocean; how often each comes or goes at the top of `piranhas.cpp`, `swimmers.cpp` and `pterodactyls.cpp`; how fast the fish swim, how much they avoid each other and how often they bite is at the top of `piranha.cpp`; how close a piranha has to be to bite is `PIRANHA_REACH` in `piranha.h`; how fast people swim, bob and sink at the top of `swimmer.cpp`; how fast a pterodactyl flies and glides at the top of `pterodactyl.cpp`.
 
 The fish is drawn with the piranha of `src/sprites/generated/piranha.h`, a swimmer with the swimming animation of one of the four cavemen and cavewomen; see Sprites.
 
@@ -41,11 +41,13 @@ src/base/display.h        DisplayRef, the type of the library's display, and dis
 src/base/rgb_led.cpp/.h   the WS2812 LED, driven by PIO; owned by the base
 src/base/temperature.cpp/.h  the chip's built-in temperature sensor; owned by the base
 src/base/util.h           logging, guards
-src/ocean/ocean.cpp/.h   water with sky above, fish that swim around in it and people on top; owned by the app
+src/ocean/ocean.cpp/.h   water with sky above, fish that swim around in it, people on top and pterodactyls over it; owned by the app
 src/ocean/piranhas.cpp/.h  the school of fish in the water, which come and go; owned by the app, moved and drawn by the ocean
 src/ocean/piranha.cpp/.h  one fish, which swims with the others of its school; owned by the school
 src/ocean/swimmers.cpp/.h  the people who swim on top of the water, who come and go; owned by the app, moved and drawn by the ocean
 src/ocean/swimmer.cpp/.h  one of them, a caveman or cavewoman; owned by the crowd
+src/ocean/pterodactyls.cpp/.h  the pterodactyls that fly over now and then; owned by the app, moved and drawn by the ocean
+src/ocean/pterodactyl.cpp/.h  one of them, which flies across once; owned by the flock
 src/sprites/sprite.cpp/.h  the types of the generated sprites, and sprite_draw for any of them; no state
 src/sprites/generated/<kind>.h  each sprite's pixels, palettes and animations; generated, see Sprites
 src/<folder>/<name>.cpp/.h  one feature each

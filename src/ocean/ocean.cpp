@@ -8,13 +8,13 @@
 struct Ocean {
   OceanOptions options;
   CanvasRef canvas;
-  uint32_t last_ms; // when the fish and swimmers moved last
+  uint32_t last_ms; // when they all moved last
   bool is_dirty;
 };
 
 OceanRef ocean_init(OceanOptions options) {
-  GUARD_OPTIONS(options.display && options.piranhas && options.swimmers,
-                "Ocean needs a display, piranhas and swimmers");
+  GUARD_OPTIONS(options.display && options.piranhas && options.swimmers && options.pterodactyls,
+                "Ocean needs a display, piranhas, swimmers and pterodactyls");
   DisplaySize size = display_get_size(options.display);
   GUARD_OPTIONS(options.water_top >= 0 && options.water_top <= size.height, "Ocean's water_top must be 0 to %d",
                 size.height);
@@ -41,6 +41,7 @@ void ocean_update(OceanRef ocean) {
   float seconds = min(elapsed_ms, (uint32_t)MAX_UPDATE_MS) / 1000.0f;
   piranhas_update(ocean->options.piranhas, now, seconds);
   swimmers_update(ocean->options.swimmers, now, seconds);
+  pterodactyls_update(ocean->options.pterodactyls, now, seconds);
   ocean->is_dirty = true;
 }
 
@@ -57,6 +58,7 @@ void ocean_draw(OceanRef ocean) {
   display->fillRect(0, water_top, size.width, size.height - water_top, ocean->options.water);
   piranhas_draw(ocean->options.piranhas, display, ocean->last_ms);
   swimmers_draw(ocean->options.swimmers, display, ocean->last_ms);
+  pterodactyls_draw(ocean->options.pterodactyls, display, ocean->last_ms);
   canvas_draw(ocean->canvas, ocean->options.display, 0, 0);
 }
 

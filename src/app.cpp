@@ -10,15 +10,25 @@
 #define PEOPLE_MIN_COUNT 1             // swimming on top of the water, from this many people
 #define PEOPLE_MAX_COUNT 3             // to this many
 #define PEOPLE_SCALE 1                 // 40 px
-#define WATER_TOP 0.15f                // of the display's height, from the top; the fish stay below it
+#define PTERODACTYL_MAX_COUNT 1        // flying over at once, now and then
+#define PTERODACTYL_SCALE 1            // 56 px
+#define PTERODACTYL_DIP 16             // px below the water's top that its wings can reach, so it flies higher or lower
+#define WATER_TOP 0.4f                 // of the display's height, from the top: fish below, room for pterodactyls above
 #define SKY_COLOR RGB565(90, 150, 210) // light blue, above the water
 
 struct App {
   BaseRef base; // not owned
   PiranhasRef piranhas;
   SwimmersRef swimmers;
+  PterodactylsRef pterodactyls;
   OceanRef ocean;
 };
+
+// A caveman is bitten if a piranha's mouth is at him.
+static bool prv_bite_handler(DisplayRect prey, uint32_t now, void *context) {
+  AppRef app = (AppRef)context;
+  return piranhas_bite_prey(app->piranhas, prey, now);
+}
 
 AppRef app_init(AppOptions options) {
   GUARD_OPTIONS(options.base, "App needs a base");
@@ -40,11 +50,22 @@ AppRef app_init(AppOptions options) {
                                                 .scale = PEOPLE_SCALE,
                                                 .left = 0,
                                                 .right = size.width,
-                                                .water_y = water_top});
+                                                .water_y = water_top,
+                                                .bottom = size.height,
+                                                .bite_handler = prv_bite_handler,
+                                                .context = app});
   GUARD_INIT(app->swimmers, app_deinit, app);
+  app->pterodactyls = pterodactyls_init(PterodactylsOptions{.max_count = PTERODACTYL_MAX_COUNT,
+                                                            .scale = PTERODACTYL_SCALE,
+                                                            .left = 0,
+                                                            .top = 0,
+                                                            .right = size.width,
+                                                            .bottom = (int16_t)(water_top + PTERODACTYL_DIP)});
+  GUARD_INIT(app->pterodactyls, app_deinit, app);
   app->ocean = ocean_init(OceanOptions{.display = display,
                                        .piranhas = app->piranhas,
                                        .swimmers = app->swimmers,
+                                       .pterodactyls = app->pterodactyls,
                                        .water_top = water_top,
                                        .sky = SKY_COLOR,
                                        .water = BACKGROUND_COLOR});
@@ -71,6 +92,7 @@ void app_deinit(AppRef app) {
     return;
   }
   ocean_deinit(app->ocean);
+  pterodactyls_deinit(app->pterodactyls);
   swimmers_deinit(app->swimmers);
   piranhas_deinit(app->piranhas);
   free(app);

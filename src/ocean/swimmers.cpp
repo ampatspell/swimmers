@@ -19,6 +19,7 @@ static SwimmerRef prv_create(SwimmersRef swimmers, bool is_arriving, float start
                                      .left = options->left,
                                      .right = options->right,
                                      .water_y = options->water_y,
+                                     .bottom = options->bottom,
                                      .start_x = start_x,
                                      .is_arriving = is_arriving});
 }
@@ -49,6 +50,21 @@ static void prv_change(SwimmersRef swimmers, uint32_t now) {
         swimmer_leave(swimmers->people[i]);
         break;
       }
+    }
+  }
+}
+
+// Sinks those the handler says were bitten.
+static void prv_bite(SwimmersRef swimmers, uint32_t now) {
+  SwimmersBiteHandler handler = swimmers->options.bite_handler;
+  if (!handler) {
+    return;
+  }
+  for (int i = 0; i < swimmers->count; i++) {
+    DisplayRect prey;
+    if (swimmer_get_prey(swimmers->people[i], &prey) && handler(prey, now, swimmers->options.context)) {
+      LOG_INFO("A piranha bit a caveman");
+      swimmer_sink(swimmers->people[i]);
     }
   }
 }
@@ -89,14 +105,11 @@ void swimmers_update(SwimmersRef swimmers, uint32_t now, float seconds) {
   if (!swimmers) {
     return;
   }
-  // Each step for all of them before the next, so the order doesn't matter.
-  uint8_t count = swimmers->count;
-  for (int i = 0; i < count; i++) {
-    swimmer_steer(swimmers->people[i], swimmers->people, count, now, seconds);
-  }
-  for (int i = 0; i < count; i++) {
+  for (int i = 0; i < swimmers->count; i++) {
+    swimmer_steer(swimmers->people[i], now, seconds);
     swimmer_move(swimmers->people[i], seconds);
   }
+  prv_bite(swimmers, now);
   prv_remove_gone(swimmers);
   prv_change(swimmers, now);
 }

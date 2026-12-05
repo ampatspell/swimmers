@@ -236,6 +236,25 @@ void piranha_bite(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, u
   piranha->rest_ms = random(MIN_REST_MS, MAX_REST_MS);
 }
 
+bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t now) {
+  if (!piranha) {
+    return false;
+  }
+  float mouth_x = prv_is_facing_right(piranha) ? piranha->x + piranha->size : piranha->x;
+  float mouth_y = piranha->y + piranha->size / 2.0f;
+  float reach = piranha->size * PIRANHA_REACH;
+  if (mouth_x < prey.x - reach || mouth_x > prey.x + prey.width + reach || mouth_y < prey.y - reach ||
+      mouth_y > prey.y + prey.height + reach) {
+    return false;
+  }
+  if (!piranha->is_biting) {
+    piranha->is_biting = true;
+    piranha->met_ms = now;
+    piranha->rest_ms = random(MIN_REST_MS, MAX_REST_MS);
+  }
+  return true;
+}
+
 void piranha_draw(PiranhaRef piranha, DisplayRef display, uint32_t now) {
   if (!piranha || !display) {
     return;

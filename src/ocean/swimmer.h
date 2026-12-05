@@ -9,36 +9,42 @@ typedef struct {
   int16_t left;     // where it swims along the water, px; all of it stays in there, so it has to fit
   int16_t right;    // exclusive
   int16_t water_y;  // px: the line of the water's surface, which the middle of it stays on
+  int16_t bottom;   // px: one that sinks is gone once all of it is below this, e.g. the display's height
   float start_x;    // 0 to 1: how far along it starts; not used when it's arriving
   bool is_arriving; // whether it swims in from outside instead, from the left or right
 } SwimmerOptions;
 
 // Someone swimming along the water's surface, half in the water: a caveman or cavewoman of the sprite sheet
 // (sprites/generated/caveman.h, cavewoman.h), picked at random. Swims left or right at its own speed and bobs up and
-// down a little. It turns at the edges, now and then elsewhere, and when it's about to swim into another of the crowd;
-// those arriving or leaving don't turn, so they can overlap. It can arrive from outside and leave again
-// (swimmer_leave). Returns NULL if the options aren't valid or allocation fails. Created by the crowd (swimmers.h),
-// which owns it.
+// down a little. It turns at the edges and now and then elsewhere, and passes others in front of or behind them. It can
+// arrive from outside and leave again (swimmer_leave). A caveman, but not a cavewoman, can be bitten from below
+// (swimmer_get_prey): then he sinks. Returns NULL if the options aren't valid or allocation fails. Created by the crowd
+// (swimmers.h), which owns it.
 SwimmerRef swimmer_init(SwimmerOptions options);
 
-// A crowd is everyone who swims together, this one included: they see each other. Call swimmer_steer for all of the
-// crowd before swimmer_move, so the order doesn't matter. `now` is millis() and `seconds` the time since the last move.
-// No-op for NULL.
+// Changes its speed now and then, and turns at the edges or by chance. `now` is millis() and `seconds` the time since
+// the last move. Call before swimmer_move. No-op for NULL.
+void swimmer_steer(SwimmerRef swimmer, uint32_t now, float seconds);
 
-// Changes its speed now and then, and turns at the edges, by chance, or for another in its way.
-void swimmer_steer(SwimmerRef swimmer, const SwimmerRef *crowd, uint8_t count, uint32_t now, float seconds);
-
-// Moves it by its speed; it stops at the edges.
+// Moves it by its speed, or sinks it; it stops at the edges. No-op for NULL.
 void swimmer_move(SwimmerRef swimmer, float seconds);
 
 // Sends it out, the nearer way left or right. It doesn't turn back, and is gone once it's all outside
 // (swimmer_is_gone). No-op for NULL or if it's leaving already.
 void swimmer_leave(SwimmerRef swimmer);
 
-// Whether it has been sent away, gone or not. false for NULL.
+// Whether he can be bitten, and where: the part of him under the water, in display px. Only a caveman who isn't sinking
+// yet can, arriving or leaving or not. false for NULL.
+bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey);
+
+// Stops him and lets him sink, panicking and then from halfway down still, straight down to below `bottom`, where he's
+// gone (swimmer_is_gone). No-op for NULL or one that can't be bitten (swimmer_get_prey).
+void swimmer_sink(SwimmerRef swimmer);
+
+// Whether it has been sent away or is sinking, gone or not: it won't stay. false for NULL.
 bool swimmer_is_leaving(SwimmerRef swimmer);
 
-// Whether it has left: the caller can deinit it. false for NULL.
+// Whether it has left, or sunk: the caller can deinit it. false for NULL.
 bool swimmer_is_gone(SwimmerRef swimmer);
 
 // Draws it where it is on the display, with the frame of its animation and its bob at `now` (millis()). Draws every

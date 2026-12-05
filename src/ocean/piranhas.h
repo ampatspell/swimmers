@@ -26,6 +26,10 @@ PiranhasRef piranhas_init(PiranhasOptions options);
 // Moves them all by `seconds`, and lets one come or go when it's time. `now` is millis(). No drawing. No-op for NULL.
 void piranhas_update(PiranhasRef piranhas, uint32_t now, float seconds);
 
+// Lets the first of them whose mouth is at the prey (a rect in display px) bite it (piranha_bite_prey). Returns whether
+// one did. false for NULL.
+bool piranhas_bite_prey(PiranhasRef piranhas, DisplayRect prey, uint32_t now);
+
 // Draws them all on the display, with their animations at `now` (millis()). Draws every time, over what's there, which
 // the caller clears first. No-op for NULL.
 void piranhas_draw(PiranhasRef piranhas, DisplayRef display, uint32_t now);

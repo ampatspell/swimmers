@@ -2,6 +2,8 @@
 
 #include "../base/display.h"
 
+#define PIRANHA_REACH 0.25f // in fish sizes, around prey (piranha_bite_prey)
+
 typedef struct Piranha *PiranhaRef; // opaque: struct is only defined in piranha.cpp
 
 typedef struct {
@@ -33,6 +35,11 @@ void piranha_move(PiranhaRef piranha, float seconds);
 
 // Starts and ends bites.
 void piranha_bite(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, uint32_t now);
+
+// Bites at prey of another kind, if its mouth is at it: within PIRANHA_REACH of the rect, which is in display px.
+// Starts the bite and returns true, or returns true already if it's biting. false for NULL or if the prey is out of
+// reach.
+bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t now);
 
 // Sends it out of the area, the nearer way left or right. It doesn't turn back, and is gone once it's all outside
 // (piranha_is_gone). No-op for NULL or if it's leaving already.

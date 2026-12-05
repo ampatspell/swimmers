@@ -105,6 +105,18 @@ void piranhas_update(PiranhasRef piranhas, uint32_t now, float seconds) {
   prv_change(piranhas, now);
 }
 
+bool piranhas_bite_prey(PiranhasRef piranhas, DisplayRect prey, uint32_t now) {
+  if (!piranhas) {
+    return false;
+  }
+  for (int i = 0; i < piranhas->count; i++) {
+    if (piranha_bite_prey(piranhas->fish[i], prey, now)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void piranhas_draw(PiranhasRef piranhas, DisplayRef display, uint32_t now) {
   if (!piranhas) {
     return;
