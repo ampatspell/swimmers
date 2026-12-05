@@ -15,9 +15,9 @@ typedef struct {
   SwimmersRef swimmers;         // the people, who swim on top of the water, over the fish; not owned, must outlive the ocean
   PterodactylsRef pterodactyls; // which fly over now and then, over everyone; not owned, must outlive the ocean
   SurfaceRef surface;           // where the water starts, with sky above; not owned, must outlive the ocean
-  BloodRef blood; // that the bitten and snatched bleed, over the fish and swimmers; not owned, must outlive the ocean
-  uint16_t sky;   // RGB565
-  uint16_t water; // RGB565
+  BloodRef blood;               // that the bitten and snatched bleed, over the fish and swimmers; not owned, must outlive the ocean
+  uint16_t sky;                 // RGB565
+  uint16_t water;               // RGB565
 } OceanOptions;
 
 // Water from its surface (surface.h), which rises and falls, down to the bottom of the display, with sky above it, a

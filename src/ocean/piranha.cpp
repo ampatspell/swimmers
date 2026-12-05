@@ -134,8 +134,7 @@ PiranhaRef piranha_init(PiranhaOptions options) {
   GUARD_OPTIONS(options.scale >= 1 && options.scale <= SPRITE_MAX_SCALE, "Piranha scale must be 1 to %d", SPRITE_MAX_SCALE);
   int16_t width = sprite_get_width(&piranha_sheet, options.scale);
   int16_t height = sprite_get_height(&piranha_sheet, options.scale);
-  GUARD_OPTIONS(options.left + width <= options.right && options.top + height <= options.bottom,
-                "Piranha doesn't fit in its area");
+  GUARD_OPTIONS(options.left + width <= options.right && options.top + height <= options.bottom, "Piranha doesn't fit in its area");
   GUARD_OPTIONS(options.start_y >= 0 && options.start_y <= 1, "Piranha's start_y must be 0 to 1");
 
   ALLOC_REF(PiranhaRef, piranha);

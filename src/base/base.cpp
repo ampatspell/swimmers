@@ -32,8 +32,8 @@ struct Base {
 // The LCD has no MISO, but the library always switches its MISO pin to SPI and defaults to GPIO16 (our DC). Passing
 // LCD_DIN again makes that harmless.
 static Arduino_RPiPicoSPI s_bus(LCD_DC, LCD_CS, LCD_CLK, LCD_DIN, LCD_DIN, spi0);
-static Arduino_ST7789 s_display(&s_bus, LCD_RST, DISPLAY_ROTATION, true /* IPS */, LCD_WIDTH, LCD_HEIGHT, DISPLAY_COLUMN_OFFSET,
-                                0, DISPLAY_COLUMN_OFFSET, 0);
+static Arduino_ST7789 s_display(&s_bus, LCD_RST, DISPLAY_ROTATION, true /* IPS */, LCD_WIDTH, LCD_HEIGHT, DISPLAY_COLUMN_OFFSET, 0,
+                                DISPLAY_COLUMN_OFFSET, 0);
 
 // Waits until the log is being read, so that its first lines aren't lost, but not for long: there may be no computer.
 static void prv_serial_begin(void) {

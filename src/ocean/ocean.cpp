@@ -31,8 +31,7 @@ static void prv_draw_water(OceanRef ocean, DisplayRef display, DisplaySize size)
 }
 
 OceanRef ocean_init(OceanOptions options) {
-  GUARD_OPTIONS(options.display && options.piranhas && options.swimmers && options.pterodactyls && options.surface &&
-                    options.blood,
+  GUARD_OPTIONS(options.display && options.piranhas && options.swimmers && options.pterodactyls && options.surface && options.blood,
                 "Ocean needs a display, piranhas, swimmers, pterodactyls, a surface and blood");
   DisplaySize size = display_get_size(options.display);
 

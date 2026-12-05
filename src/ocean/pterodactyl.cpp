@@ -54,8 +54,7 @@ PterodactylRef pterodactyl_init(PterodactylOptions options) {
   int16_t width = sprite_get_width(&pterodactyl_sheet, options.scale);
   int16_t height = sprite_get_height(&pterodactyl_sheet, options.scale);
   int16_t glide = GLIDE_HEIGHT * options.scale;
-  GUARD_OPTIONS(options.left < options.right && options.top + height + 2 * glide <= options.bottom,
-                "Pterodactyl doesn't fit in its area");
+  GUARD_OPTIONS(options.left < options.right && options.top + height + 2 * glide <= options.bottom, "Pterodactyl doesn't fit in its area");
 
   ALLOC_REF(PterodactylRef, pterodactyl);
   pterodactyl->scale = options.scale;
@@ -90,8 +89,7 @@ static void prv_drip(PterodactylRef pterodactyl, uint32_t now, float seconds) {
   pterodactyl->drip = random(MIN_DRIP_MS, MAX_DRIP_MS) / 1000.0f;
   SpriteClip *carried = &pterodactyl->carried;
   int16_t feet_x = pterodactyl->speed < 0 ? pterodactyl->width - FEET_X * pterodactyl->scale : FEET_X * pterodactyl->scale;
-  float carried_top =
-      pterodactyl->y + prv_get_glide(pterodactyl, now) + FEET_Y * pterodactyl->scale - CARRIED_TOP * carried->scale;
+  float carried_top = pterodactyl->y + prv_get_glide(pterodactyl, now) + FEET_Y * pterodactyl->scale - CARRIED_TOP * carried->scale;
   blood_spurt(pterodactyl->blood, BloodSpurt{.x = pterodactyl->x + feet_x,
                                              .y = carried_top + sprite_get_height(carried->sheet, carried->scale) * 0.6f,
                                              .vx = pterodactyl->speed,
@@ -140,8 +138,7 @@ bool pterodactyl_snatch(PterodactylRef pterodactyl, DisplayRect prey, SpriteClip
   float feet_x = pterodactyl->x + FEET_X * pterodactyl->scale;
   float feet_y = pterodactyl->y + FEET_Y * pterodactyl->scale;
   float reach = pterodactyl->width * PTERODACTYL_REACH;
-  if (feet_x < prey.x - reach || feet_x > prey.x + prey.width + reach || feet_y < prey.y - reach ||
-      feet_y > prey.y + prey.height + reach) {
+  if (feet_x < prey.x - reach || feet_x > prey.x + prey.width + reach || feet_y < prey.y - reach || feet_y > prey.y + prey.height + reach) {
     return false;
   }
   pterodactyl->carried = carried;
@@ -164,15 +161,15 @@ void pterodactyl_draw(PterodactylRef pterodactyl, DisplayRef display, uint32_t n
   SpriteClip *carried = &pterodactyl->carried;
   if (carried->sheet) { // behind it, hanging from its feet by the hands
     int16_t feet_x = (is_flipped ? pterodactyl->width - FEET_X * pterodactyl->scale : FEET_X * pterodactyl->scale);
-    sprite_draw(SpriteDrawOptions{
-        .display = display,
-        .sheet = carried->sheet,
-        .x = (int16_t)(lroundf(pterodactyl->x) + feet_x - sprite_get_width(carried->sheet, carried->scale) / 2),
-        .y = (int16_t)(lroundf(pterodactyl->y + glide) + FEET_Y * pterodactyl->scale - CARRIED_TOP * carried->scale),
-        .animation = carried->animation,
-        .frame = now / FRAME_MS,
-        .scale = carried->scale,
-        .is_flipped = is_flipped});
+    sprite_draw(
+        SpriteDrawOptions{.display = display,
+                          .sheet = carried->sheet,
+                          .x = (int16_t)(lroundf(pterodactyl->x) + feet_x - sprite_get_width(carried->sheet, carried->scale) / 2),
+                          .y = (int16_t)(lroundf(pterodactyl->y + glide) + FEET_Y * pterodactyl->scale - CARRIED_TOP * carried->scale),
+                          .animation = carried->animation,
+                          .frame = now / FRAME_MS,
+                          .scale = carried->scale,
+                          .is_flipped = is_flipped});
   }
   sprite_draw(SpriteDrawOptions{.display = display,
                                 .sheet = &pterodactyl_sheet,

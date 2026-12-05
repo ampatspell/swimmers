@@ -25,8 +25,7 @@ static void prv_draw_row(const SpriteDrawOptions *options, const uint8_t *indexe
 
 void sprite_draw(SpriteDrawOptions options) {
   const SpriteSheet *sheet = options.sheet;
-  if (!options.display || !sheet || options.animation >= sheet->animation_count || options.scale < 1 ||
-      options.scale > SPRITE_MAX_SCALE) {
+  if (!options.display || !sheet || options.animation >= sheet->animation_count || options.scale < 1 || options.scale > SPRITE_MAX_SCALE) {
     return;
   }
   const SpriteAnimation *animation = &sheet->animations[options.animation];
