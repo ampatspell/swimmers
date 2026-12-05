@@ -12,7 +12,8 @@ typedef struct Base *BaseRef; // opaque: struct is only defined in base.cpp
 // (pico.ino): setup() creates it, and it lives as long as the board runs.
 BaseRef base_init(void);
 
-// Call from loop(). Updates the temperature, then updates and draws the app. No-op for NULL.
+// Call from loop(). Updates the temperature, then updates and draws the app, then sends a screenshot if one was asked
+// for over serial (tools/screenshot.py). No-op for NULL.
 void base_loop(BaseRef base);
 
 // The display, set up, cleared to BACKGROUND_COLOR (app.h) and ready to draw on before the app is created. Don't free

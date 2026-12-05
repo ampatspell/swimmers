@@ -45,6 +45,16 @@ void canvas_draw(CanvasRef canvas, DisplayRef display, int16_t x, int16_t y) {
   display->draw16bitRGBBitmap(x, y, canvas->display->getFramebuffer(), size.width, size.height);
 }
 
+void canvas_send(CanvasRef canvas) {
+  if (!canvas) {
+    return;
+  }
+  DisplaySize size = display_get_size(canvas->display);
+  Serial.printf("SCREENSHOT %d %d\n", size.width, size.height);
+  Serial.write((const uint8_t *)canvas->display->getFramebuffer(), (size_t)size.width * size.height * 2);
+  Serial.flush();
+}
+
 void canvas_deinit(CanvasRef canvas) {
   if (!canvas) {
     return;

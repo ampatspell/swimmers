@@ -81,6 +81,13 @@ void ocean_draw(OceanRef ocean) {
   canvas_draw(ocean->canvas, ocean->options.display, 0, 0);
 }
 
+void ocean_send(OceanRef ocean) {
+  if (!ocean) {
+    return;
+  }
+  canvas_send(ocean->canvas);
+}
+
 void ocean_deinit(OceanRef ocean) {
   if (!ocean) {
     return;

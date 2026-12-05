@@ -21,4 +21,8 @@ void app_update(AppRef app);
 // Draws what changed since the last call, if anything. Called by the base on every loop. No-op for NULL.
 void app_draw(AppRef app);
 
+// Sends what's on the display over the serial log as a screenshot (canvas_send in canvas.h). Called by the base when
+// it's asked for one. No-op for NULL.
+void app_send_screenshot(AppRef app);
+
 void app_deinit(AppRef app);

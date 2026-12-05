@@ -124,6 +124,13 @@ void app_draw(AppRef app) {
   ocean_draw(app->ocean);
 }
 
+void app_send_screenshot(AppRef app) {
+  if (!app) {
+    return;
+  }
+  ocean_send(app->ocean);
+}
+
 void app_deinit(AppRef app) {
   if (!app) {
     return;

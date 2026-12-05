@@ -21,4 +21,9 @@ DisplayRef canvas_get_display(CanvasRef canvas);
 // until it's sent: about 25 ms for the whole display. No-op for a NULL canvas or display.
 void canvas_draw(CanvasRef canvas, DisplayRef display, int16_t x, int16_t y);
 
+// Sends the canvas over the serial log as a screenshot: a line "SCREENSHOT <width> <height>", then width * height RGB565
+// pixels, 2 bytes each, low byte first, row by row from the top left. tools/screenshot.py reads it. Blocks until it's
+// sent. No-op for NULL.
+void canvas_send(CanvasRef canvas);
+
 void canvas_deinit(CanvasRef canvas);

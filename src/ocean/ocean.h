@@ -35,4 +35,7 @@ void ocean_update(OceanRef ocean);
 // Draws them if they moved since the last call, which blocks for about 25 ms. No-op for NULL.
 void ocean_draw(OceanRef ocean);
 
+// Sends what it drew last over the serial log as a screenshot (canvas_send in canvas.h). No-op for NULL.
+void ocean_send(OceanRef ocean);
+
 void ocean_deinit(OceanRef ocean);

@@ -13,6 +13,8 @@
 #define LCD_BL 21
 #define RGB_LED_PIN 22
 
+#define SCREENSHOT_REQUEST 'S' // sent over serial by tools/screenshot.py
+
 #define TEMPERATURE_INTERVAL_MS 1000
 
 #define LCD_WIDTH 172
@@ -85,6 +87,15 @@ BaseRef base_init(void) {
   return base;
 }
 
+// Answers what was sent over serial: a screenshot for SCREENSHOT_REQUEST; anything else is ignored.
+static void prv_serial_read(BaseRef base) {
+  while (Serial.available() > 0) {
+    if (Serial.read() == SCREENSHOT_REQUEST) {
+      app_send_screenshot(base->app);
+    }
+  }
+}
+
 void base_loop(BaseRef base) {
   if (!base) {
     return;
@@ -92,7 +103,8 @@ void base_loop(BaseRef base) {
   temperature_update(base->temperature);
   app_update(base->app);
   app_draw(base->app);
-  delay(5); // let the CPU idle between updates
+  prv_serial_read(base); // after drawing, so the screenshot is what's on the display
+  delay(5);              // let the CPU idle between updates
 }
 
 DisplayRef base_get_display(BaseRef base) {

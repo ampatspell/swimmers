@@ -14,6 +14,8 @@ Arduino sketch that tests the **Waveshare RP2350-LCD-1.47-A** (RP2350A, 1.47" 17
 
 `./tools/upload.sh` builds and uploads, then shows the serial log with `cat` until Ctrl-C. It stops a previous run's log first; the VS Code Serial Monitor tab has to be stopped by hand before uploading. The log starts about 2 s after boot: `arduino-cli upload` would wait 5 s more without `upload.wait_for_upload_port=false`, and `arduino-cli monitor` takes 2 s to start.
 
+`./tools/screenshot.py [file.png] [--scale N]` (needs `uv`) saves what's on the display, by default to `screenshots/screenshot_<n>.png`, numbered on from the highest there: it sends `S` over serial, and the base answers with the ocean's canvas (`canvas_send` in `canvas.h`). It stops a running log first, like `upload.sh`.
+
 `LOG_*` (`src/base/util.h`) go over USB through `Serial`. `base_init` waits up to 2 s (`SERIAL_TIMEOUT_MS` in `base.cpp`) for something to open the port, so that `./tools/upload.sh` shows the log from the first line; without a reader the display stays dark that long.
 
 ## Ocean
