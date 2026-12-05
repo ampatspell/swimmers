@@ -50,7 +50,8 @@ static DisplayRef prv_display_begin(void) {
   display->fillScreen(BACKGROUND_COLOR); // before the backlight, so what was in its memory doesn't show
   pinMode(LCD_BL, OUTPUT);
   digitalWrite(LCD_BL, HIGH);
-  LOG_INFO("Display ready: %d x %d", display->width(), display->height());
+  DisplaySize size = display_get_size(display);
+  LOG_INFO("Display ready: %d x %d", size.width, size.height);
   return display;
 }
 

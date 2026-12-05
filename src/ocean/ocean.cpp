@@ -14,13 +14,13 @@ struct Ocean {
 
 OceanRef ocean_init(OceanOptions options) {
   GUARD_OPTIONS(options.display && options.piranhas, "Ocean needs a display and piranhas");
-  int16_t width = options.display->width();
-  int16_t height = options.display->height();
-  GUARD_OPTIONS(options.water_top >= 0 && options.water_top <= height, "Ocean's water_top must be 0 to %d", height);
+  DisplaySize size = display_get_size(options.display);
+  GUARD_OPTIONS(options.water_top >= 0 && options.water_top <= size.height, "Ocean's water_top must be 0 to %d",
+                size.height);
 
   ALLOC_REF(OceanRef, ocean);
   ocean->options = options;
-  ocean->canvas = canvas_init(CanvasOptions{.width = width, .height = height});
+  ocean->canvas = canvas_init(CanvasOptions{.width = size.width, .height = size.height});
   GUARD_INIT(ocean->canvas, ocean_deinit, ocean);
   ocean->last_ms = millis();
   ocean->is_dirty = true;
@@ -48,10 +48,10 @@ void ocean_draw(OceanRef ocean) {
   ocean->is_dirty = false;
 
   DisplayRef display = canvas_get_display(ocean->canvas);
-  int16_t width = display->width();
+  DisplaySize size = display_get_size(display);
   int16_t water_top = ocean->options.water_top;
-  display->fillRect(0, 0, width, water_top, ocean->options.sky);
-  display->fillRect(0, water_top, width, display->height() - water_top, ocean->options.water);
+  display->fillRect(0, 0, size.width, water_top, ocean->options.sky);
+  display->fillRect(0, water_top, size.width, size.height - water_top, ocean->options.water);
   piranhas_draw(ocean->options.piranhas, display, ocean->last_ms);
   canvas_draw(ocean->canvas, ocean->options.display, 0, 0);
 }

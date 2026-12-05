@@ -41,8 +41,8 @@ void canvas_draw(CanvasRef canvas, DisplayRef display, int16_t x, int16_t y) {
   if (!canvas || !display) {
     return;
   }
-  display->draw16bitRGBBitmap(x, y, canvas->display->getFramebuffer(), canvas->display->width(),
-                              canvas->display->height());
+  DisplaySize size = display_get_size(canvas->display);
+  display->draw16bitRGBBitmap(x, y, canvas->display->getFramebuffer(), size.width, size.height);
 }
 
 void canvas_deinit(CanvasRef canvas) {

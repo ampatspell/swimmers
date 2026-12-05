@@ -34,10 +34,10 @@ Same conventions as the user's timetable sketch (`../timetable`) and Pebble C pr
 
 ```
 pico.ino                  #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
-src/app.cpp/.h            what the device does: the fish on the display and the status log
+src/app.cpp/.h            what the device does: the fish on the display
 src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED, the temperature and the app
 src/base/canvas.cpp/.h    an off-screen buffer to draw on like on the display; owned by the module that creates it
-src/base/display.h        DisplayRef, the type of the library's display
+src/base/display.h        DisplayRef, the type of the library's display, and display_get_size
 src/base/rgb_led.cpp/.h   the WS2812 LED, driven by PIO; owned by the base
 src/base/temperature.cpp/.h  the chip's built-in temperature sensor; owned by the base
 src/base/util.h           logging, guards
