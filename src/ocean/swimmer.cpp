@@ -17,6 +17,9 @@
 
 #define SINK_SPEED 30 // px a second, down, at scale 1
 
+#define SHAKE_WIDTH 1.0f // px left and right while he struggles, at scale 1
+#define SHAKE_MS 160     // for once left and right
+
 #define BOB_HEIGHT 1.5f // px up and down, at scale 1
 #define MIN_BOB_MS 1200 // for once up and down
 #define MAX_BOB_MS 2000
@@ -44,15 +47,17 @@ struct Swimmer {
   int16_t width; // px
   int16_t min_x; // of its top left corner, px
   int16_t max_x;
-  int16_t y;       // of its top left corner, before the bob
-  int16_t height;  // px
-  int16_t water_y; // px
-  int16_t bottom;  // px: sunk below this, it's gone
-  float depth;     // px it has sunk
-  float x;         // of the top left corner, px
-  float speed;     // along x, negative is left
-  float cruise;    // the speed it wants, either way
-  bool is_right;   // the way it wants to go; it faces the way it goes
+  int16_t y;          // of its top left corner, before the bob
+  int16_t height;     // px
+  int16_t water_y;    // px
+  SurfaceRef surface; // not owned; NULL: the water is still
+  float rise;         // px the surface is below water_y under its middle, negative above; it stops once it sinks
+  int16_t bottom;     // px: sunk below this, it's gone
+  float depth;        // px it has sunk
+  float x;            // of the top left corner, px
+  float speed;        // along x, negative is left
+  float cruise;       // the speed it wants, either way
+  bool is_right;      // the way it wants to go; it faces the way it goes
   uint32_t decided_ms;
   uint32_t decision_ms; // how long until it changes its speed
   uint16_t bob_ms;      // for once up and down
@@ -60,6 +65,7 @@ struct Swimmer {
   bool is_arriving;     // still coming in from outside
   bool is_leaving;      // on its way out, the way is_right says
   bool is_sinking;      // bitten; it doesn't swim any more
+  float struggle;       // seconds it still struggles in place before it sinks
   bool is_snatched;     // carried off; it's gone
 };
 
@@ -81,6 +87,9 @@ static bool prv_is_facing_right(SwimmerRef swimmer) {
 static uint8_t prv_get_animation(SwimmerRef swimmer) {
   if (!swimmer->is_sinking) {
     return swimmer->person->animation;
+  }
+  if (swimmer->struggle > 0) {
+    return swimmer->person->sink_animation;
   }
   bool is_halfway = swimmer->depth >= (swimmer->bottom - swimmer->y) / 2.0f;
   return is_halfway ? swimmer->person->sunk_animation : swimmer->person->sink_animation;
@@ -112,6 +121,7 @@ SwimmerRef swimmer_init(SwimmerOptions options) {
   swimmer->height = sprite_get_height(person->sheet, options.scale);
   swimmer->y = options.water_y - swimmer->height / 2;
   swimmer->water_y = options.water_y;
+  swimmer->surface = options.surface;
   swimmer->bottom = options.bottom;
 
   uint32_t now = millis();
@@ -130,7 +140,13 @@ SwimmerRef swimmer_init(SwimmerOptions options) {
 }
 
 void swimmer_steer(SwimmerRef swimmer, uint32_t now, float seconds) {
-  if (!swimmer || swimmer->is_sinking) {
+  if (!swimmer) {
+    return;
+  }
+  if (swimmer->surface && (!swimmer->is_sinking || swimmer->struggle > 0)) {
+    swimmer->rise = surface_get_y(swimmer->surface, swimmer->x + swimmer->width / 2.0f, now) - swimmer->water_y;
+  }
+  if (swimmer->is_sinking) {
     return;
   }
   if (now - swimmer->decided_ms >= swimmer->decision_ms) {
@@ -155,6 +171,10 @@ void swimmer_move(SwimmerRef swimmer, float seconds) {
   if (!swimmer) {
     return;
   }
+  if (swimmer->is_sinking && swimmer->struggle > 0) {
+    swimmer->struggle -= seconds;
+    return;
+  }
   if (swimmer->is_sinking) {
     swimmer->depth += SINK_SPEED * swimmer->scale * seconds;
     return;
@@ -172,8 +192,10 @@ bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey) {
     return false;
   }
   if (prey) {
-    *prey = DisplayRect{
-        .x = (int16_t)lroundf(swimmer->x), .y = swimmer->y, .width = swimmer->width, .height = swimmer->height};
+    *prey = DisplayRect{.x = (int16_t)lroundf(swimmer->x),
+                        .y = (int16_t)lroundf(swimmer->y + swimmer->rise),
+                        .width = swimmer->width,
+                        .height = swimmer->height};
   }
   return true;
 }
@@ -200,6 +222,7 @@ void swimmer_sink(SwimmerRef swimmer) {
   swimmer->is_right = prv_is_facing_right(swimmer);
   swimmer->speed = 0;
   swimmer->is_sinking = true;
+  swimmer->struggle = SWIMMER_STRUGGLE_MS / 1000.0f;
   swimmer->is_arriving = false;
 }
 
@@ -221,7 +244,7 @@ bool swimmer_is_gone(SwimmerRef swimmer) {
     return true;
   }
   if (swimmer && swimmer->is_sinking) {
-    return swimmer->y + swimmer->depth >= swimmer->bottom;
+    return swimmer->y + swimmer->rise + swimmer->depth >= swimmer->bottom;
   }
   if (!swimmer || !swimmer->is_leaving) {
     return false;
@@ -233,12 +256,14 @@ void swimmer_draw(SwimmerRef swimmer, DisplayRef display, uint32_t now) {
   if (!swimmer || !display) {
     return;
   }
-  float bob =
-      swimmer->is_sinking ? 0 : sinf(2 * PI * (now % swimmer->bob_ms) / swimmer->bob_ms) * BOB_HEIGHT * swimmer->scale;
+  bool is_struggling = swimmer->is_sinking && swimmer->struggle > 0;
+  bool is_bobbing = !swimmer->is_sinking || is_struggling;
+  float bob = is_bobbing ? sinf(2 * PI * (now % swimmer->bob_ms) / swimmer->bob_ms) * BOB_HEIGHT * swimmer->scale : 0;
+  float shake = is_struggling ? sinf(2 * PI * (now % SHAKE_MS) / SHAKE_MS) * SHAKE_WIDTH * swimmer->scale : 0;
   sprite_draw(SpriteDrawOptions{.display = display,
                                 .sheet = swimmer->person->sheet,
-                                .x = (int16_t)lroundf(swimmer->x),
-                                .y = (int16_t)lroundf(swimmer->y + swimmer->depth + bob),
+                                .x = (int16_t)lroundf(swimmer->x + shake),
+                                .y = (int16_t)lroundf(swimmer->y + swimmer->rise + swimmer->depth + bob),
                                 .animation = prv_get_animation(swimmer),
                                 .frame = now / FRAME_MS + swimmer->phase,
                                 .scale = swimmer->scale,

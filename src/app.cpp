@@ -21,13 +21,14 @@ struct App {
   PiranhasRef piranhas;
   SwimmersRef swimmers;
   PterodactylsRef pterodactyls;
+  SurfaceRef surface;
   OceanRef ocean;
 };
 
-// A caveman is bitten if a piranha's mouth is at him.
-static bool prv_bite_handler(DisplayRect prey, uint32_t now, void *context) {
+// A caveman is bitten if a piranha's mouth is at him; it holds on while he struggles.
+static bool prv_bite_handler(DisplayRect prey, uint32_t hold_ms, uint32_t now, void *context) {
   AppRef app = (AppRef)context;
-  return piranhas_bite_prey(app->piranhas, prey, now);
+  return piranhas_bite_prey(app->piranhas, prey, hold_ms, now);
 }
 
 // A caveman is snatched if a pterodactyl's feet are at him.
@@ -43,11 +44,13 @@ AppRef app_init(AppOptions options) {
   DisplayRef display = base_get_display(app->base);
   DisplaySize size = display_get_size(display);
   int16_t water_top = lroundf(size.height * WATER_TOP);
+  app->surface = surface_init(SurfaceOptions{.top = water_top});
+  GUARD_INIT(app->surface, app_deinit, app);
   app->piranhas = piranhas_init(PiranhasOptions{.min_count = FISH_MIN_COUNT,
                                                 .max_count = FISH_MAX_COUNT,
                                                 .scale = FISH_SCALE,
                                                 .left = 0,
-                                                .top = water_top,
+                                                .top = surface_get_lowest(app->surface), // always in the water
                                                 .right = size.width,
                                                 .bottom = size.height});
   GUARD_INIT(app->piranhas, app_deinit, app);
@@ -57,6 +60,7 @@ AppRef app_init(AppOptions options) {
                                                 .left = 0,
                                                 .right = size.width,
                                                 .water_y = water_top,
+                                                .surface = app->surface,
                                                 .bottom = size.height,
                                                 .handlers = {.bite = prv_bite_handler, .snatch = prv_snatch_handler},
                                                 .context = app});
@@ -72,7 +76,7 @@ AppRef app_init(AppOptions options) {
                                        .piranhas = app->piranhas,
                                        .swimmers = app->swimmers,
                                        .pterodactyls = app->pterodactyls,
-                                       .water_top = water_top,
+                                       .surface = app->surface,
                                        .sky = SKY_COLOR,
                                        .water = BACKGROUND_COLOR});
   GUARD_INIT(app->ocean, app_deinit, app);
@@ -101,5 +105,6 @@ void app_deinit(AppRef app) {
   pterodactyls_deinit(app->pterodactyls);
   swimmers_deinit(app->swimmers);
   piranhas_deinit(app->piranhas);
+  surface_deinit(app->surface);
   free(app);
 }

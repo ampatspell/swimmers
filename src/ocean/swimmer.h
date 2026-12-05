@@ -2,17 +2,21 @@
 
 #include "../base/display.h"
 #include "../sprites/sprite.h"
+#include "surface.h"
+
+#define SWIMMER_STRUGGLE_MS 3000 // how long a bitten caveman struggles in place before he sinks (swimmer_sink)
 
 typedef struct Swimmer *SwimmerRef; // opaque: struct is only defined in swimmer.cpp
 
 typedef struct {
-  uint8_t scale;    // 1 to SPRITE_MAX_SCALE (sprite.h)
-  int16_t left;     // where it swims along the water, px; all of it stays in there, so it has to fit
-  int16_t right;    // exclusive
-  int16_t water_y;  // px: the line of the water's surface, which the middle of it stays on
-  int16_t bottom;   // px: one that sinks is gone once all of it is below this, e.g. the display's height
-  float start_x;    // 0 to 1: how far along it starts; not used when it's arriving
-  bool is_arriving; // whether it swims in from outside instead, from the left or right
+  uint8_t scale;      // 1 to SPRITE_MAX_SCALE (sprite.h)
+  int16_t left;       // where it swims along the water, px; all of it stays in there, so it has to fit
+  int16_t right;      // exclusive
+  int16_t water_y;    // px: the line of the water's surface, which the middle of it stays on
+  SurfaceRef surface; // if not NULL, it floats on it instead, rising and falling around water_y; not owned
+  int16_t bottom;     // px: one that sinks is gone once all of it is below this, e.g. the display's height
+  float start_x;      // 0 to 1: how far along it starts; not used when it's arriving
+  bool is_arriving;   // whether it swims in from outside instead, from the left or right
 } SwimmerOptions;
 
 // Someone swimming along the water's surface, half in the water: a caveman or cavewoman of the sprite sheet
@@ -23,8 +27,8 @@ typedef struct {
 // aren't valid or allocation fails. Created by the crowd (swimmers.h), which owns it.
 SwimmerRef swimmer_init(SwimmerOptions options);
 
-// Changes its speed now and then, and turns at the edges or by chance. `now` is millis() and `seconds` the time since
-// the last move. Call before swimmer_move. No-op for NULL.
+// Floats on the surface, changes its speed now and then, and turns at the edges or by chance. `now` is millis() and
+// `seconds` the time since the last move. Call before swimmer_move. No-op for NULL.
 void swimmer_steer(SwimmerRef swimmer, uint32_t now, float seconds);
 
 // Moves it by its speed, or sinks it; it stops at the edges. No-op for NULL.
@@ -45,8 +49,9 @@ SpriteClip swimmer_get_carried(SwimmerRef swimmer);
 // (swimmer_is_gone). No-op for NULL or one who isn't prey.
 void swimmer_snatch(SwimmerRef swimmer);
 
-// Stops him and lets him sink, panicking and then from halfway down still, straight down to below `bottom`, where he's
-// gone (swimmer_is_gone). No-op for NULL or one that can't be bitten (swimmer_get_prey).
+// Stops him where he is: he struggles, panicking and shaking, for SWIMMER_STRUGGLE_MS, and then sinks, panicking and
+// from halfway down still, straight down to below `bottom`, where he's gone (swimmer_is_gone). No-op for NULL or one
+// that can't be bitten (swimmer_get_prey).
 void swimmer_sink(SwimmerRef swimmer);
 
 // Whether it has been sent away, is sinking or was snatched, gone or not: it won't stay. false for NULL.

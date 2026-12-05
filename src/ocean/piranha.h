@@ -27,7 +27,8 @@ PiranhaRef piranha_init(PiranhaOptions options);
 // school before the next step, so the order doesn't matter: piranha_steer, piranha_move, then piranha_bite. `now` is
 // millis() and `seconds` the time since the last move. No-op for NULL.
 
-// Changes its mind now and then, turns at the edges and changes its speed, with the others around it.
+// Changes its mind now and then, turns at the edges and changes its speed, with the others around it. Lets go of prey
+// it held long enough.
 void piranha_steer(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, uint32_t now, float seconds);
 
 // Moves it by its speed; it stops at the edges.
@@ -37,9 +38,10 @@ void piranha_move(PiranhaRef piranha, float seconds);
 void piranha_bite(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, uint32_t now);
 
 // Bites at prey of another kind, if its mouth is at it: within PIRANHA_REACH of the rect, which is in display px.
-// Starts the bite and returns true, or returns true already if it's biting. false for NULL or if the prey is out of
-// reach.
-bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t now);
+// Starts the bite and returns true, or returns true already if it's biting. With a `hold_ms` it then holds on: it stays
+// where it is, biting, for that long, and swims on after. false for NULL, if the prey is out of reach or if it's
+// holding on to other prey already.
+bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t hold_ms, uint32_t now);
 
 // Sends it out of the area, the nearer way left or right. It doesn't turn back, and is gone once it's all outside
 // (piranha_is_gone). No-op for NULL or if it's leaving already.

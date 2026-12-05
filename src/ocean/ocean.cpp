@@ -12,12 +12,28 @@ struct Ocean {
   bool is_dirty;
 };
 
+// Sky above the surface and water below it, column by column where the surface moves.
+static void prv_draw_water(OceanRef ocean, DisplayRef display, DisplaySize size) {
+  SurfaceRef surface = ocean->options.surface;
+  int16_t highest = constrain(surface_get_highest(surface), 0, size.height);
+  int16_t lowest = constrain(surface_get_lowest(surface), highest, size.height);
+  display->fillRect(0, 0, size.width, highest, ocean->options.sky);
+  display->fillRect(0, lowest, size.width, size.height - lowest, ocean->options.water);
+  for (int16_t x = 0; x < size.width; x++) {
+    int16_t y = constrain((int16_t)lroundf(surface_get_y(surface, x + 0.5f, ocean->last_ms)), highest, lowest);
+    if (y > highest) {
+      display->drawFastVLine(x, highest, y - highest, ocean->options.sky);
+    }
+    if (lowest > y) {
+      display->drawFastVLine(x, y, lowest - y, ocean->options.water);
+    }
+  }
+}
+
 OceanRef ocean_init(OceanOptions options) {
-  GUARD_OPTIONS(options.display && options.piranhas && options.swimmers && options.pterodactyls,
-                "Ocean needs a display, piranhas, swimmers and pterodactyls");
+  GUARD_OPTIONS(options.display && options.piranhas && options.swimmers && options.pterodactyls && options.surface,
+                "Ocean needs a display, piranhas, swimmers, pterodactyls and a surface");
   DisplaySize size = display_get_size(options.display);
-  GUARD_OPTIONS(options.water_top >= 0 && options.water_top <= size.height, "Ocean's water_top must be 0 to %d",
-                size.height);
 
   ALLOC_REF(OceanRef, ocean);
   ocean->options = options;
@@ -53,9 +69,7 @@ void ocean_draw(OceanRef ocean) {
 
   DisplayRef display = canvas_get_display(ocean->canvas);
   DisplaySize size = display_get_size(display);
-  int16_t water_top = ocean->options.water_top;
-  display->fillRect(0, 0, size.width, water_top, ocean->options.sky);
-  display->fillRect(0, water_top, size.width, size.height - water_top, ocean->options.water);
+  prv_draw_water(ocean, display, size);
   piranhas_draw(ocean->options.piranhas, display, ocean->last_ms);
   swimmers_draw(ocean->options.swimmers, display, ocean->last_ms);
   pterodactyls_draw(ocean->options.pterodactyls, display, ocean->last_ms);

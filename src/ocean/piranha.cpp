@@ -47,6 +47,8 @@ struct Piranha {
   uint32_t met_ms;      // when it last met another (or could have, alone), and started to bite if is_biting
   uint32_t rest_ms;     // how long until it can meet the next one
   bool is_biting;
+  bool is_holding;  // on to prey, biting, since met_ms; it doesn't move
+  uint32_t hold_ms; // how long
   uint8_t phase;    // frames ahead of the others when swimming, so they aren't all in step
   bool is_arriving; // still coming in from outside the area
   bool is_leaving;  // on its way out, the way is_right says
@@ -156,6 +158,15 @@ void piranha_steer(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, 
   if (!piranha) {
     return;
   }
+  if (piranha->is_holding) {
+    if (now - piranha->met_ms < piranha->hold_ms) {
+      return;
+    }
+    piranha->is_holding = false;
+    piranha->is_biting = false;
+    piranha->met_ms = now;
+    piranha->rest_ms = random(MIN_REST_MS, MAX_REST_MS);
+  }
   prv_choose_way(piranha, now);
   float want_x = piranha->is_right ? piranha->cruise : -piranha->cruise;
   float want_y = piranha->climb;
@@ -187,7 +198,7 @@ void piranha_steer(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, 
 }
 
 void piranha_move(PiranhaRef piranha, float seconds) {
-  if (!piranha) {
+  if (!piranha || piranha->is_holding) {
     return;
   }
   // Coming in or going out, it can be up to all of itself outside the area.
@@ -220,7 +231,7 @@ bool piranha_is_gone(PiranhaRef piranha) {
 }
 
 void piranha_bite(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, uint32_t now) {
-  if (!piranha) {
+  if (!piranha || piranha->is_holding) {
     return;
   }
   uint32_t elapsed_ms = now - piranha->met_ms;
@@ -236,8 +247,8 @@ void piranha_bite(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, u
   piranha->rest_ms = random(MIN_REST_MS, MAX_REST_MS);
 }
 
-bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t now) {
-  if (!piranha) {
+bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t hold_ms, uint32_t now) {
+  if (!piranha || piranha->is_holding) {
     return false;
   }
   float mouth_x = prv_is_facing_right(piranha) ? piranha->x + piranha->size : piranha->x;
@@ -247,10 +258,17 @@ bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t now) {
       mouth_y > prey.y + prey.height + reach) {
     return false;
   }
-  if (!piranha->is_biting) {
+  if (!piranha->is_biting || hold_ms > 0) {
     piranha->is_biting = true;
     piranha->met_ms = now;
     piranha->rest_ms = random(MIN_REST_MS, MAX_REST_MS);
+  }
+  if (hold_ms > 0) {
+    piranha->is_right = prv_is_facing_right(piranha);
+    piranha->speed_x = 0;
+    piranha->speed_y = 0;
+    piranha->is_holding = true;
+    piranha->hold_ms = hold_ms;
   }
   return true;
 }
@@ -259,7 +277,7 @@ void piranha_draw(PiranhaRef piranha, DisplayRef display, uint32_t now) {
   if (!piranha || !display) {
     return;
   }
-  // A bite from its first frame.
+  // A bite from its first frame, over and over while it holds on.
   uint32_t frame = piranha->is_biting ? (now - piranha->met_ms) / FRAME_MS : now / FRAME_MS + piranha->phase;
   uint8_t animation = piranha->is_biting ? PIRANHA_ANIMATION_BITE : PIRANHA_ANIMATION_SWIM;
   sprite_draw(SpriteDrawOptions{.display = display,

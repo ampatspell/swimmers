@@ -19,6 +19,7 @@ static SwimmerRef prv_create(SwimmersRef swimmers, bool is_arriving, float start
                                      .left = options->left,
                                      .right = options->right,
                                      .water_y = options->water_y,
+                                     .surface = options->surface,
                                      .bottom = options->bottom,
                                      .start_x = start_x,
                                      .is_arriving = is_arriving});
@@ -54,7 +55,7 @@ static void prv_change(SwimmersRef swimmers, uint32_t now) {
   }
 }
 
-// Sinks those who were bitten, and lets go of those who were snatched.
+// Lets those who were bitten struggle and sink, and lets go of those who were snatched.
 static void prv_hunt(SwimmersRef swimmers, uint32_t now) {
   SwimmersHandlers *handlers = &swimmers->options.handlers;
   void *context = swimmers->options.context;
@@ -64,7 +65,7 @@ static void prv_hunt(SwimmersRef swimmers, uint32_t now) {
     if (!swimmer_get_prey(swimmer, &prey)) {
       continue;
     }
-    if (handlers->bite && handlers->bite(prey, now, context)) {
+    if (handlers->bite && handlers->bite(prey, SWIMMER_STRUGGLE_MS, now, context)) {
       LOG_INFO("A piranha bit a caveman");
       swimmer_sink(swimmer);
     } else if (handlers->snatch && handlers->snatch(prey, swimmer_get_carried(swimmer), now, context)) {
