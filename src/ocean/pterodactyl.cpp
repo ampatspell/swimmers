@@ -7,6 +7,13 @@
 #define MIN_SPEED 30 // px a second, along x
 #define MAX_SPEED 55
 
+#define CLIMB_SPEED 8 // px a second, up, at scale 1, while it carries prey
+
+// In its frame at scale 1, px.
+#define FEET_X 28 // where it holds prey, under its belly
+#define FEET_Y 34
+#define CARRIED_TOP 8 // of what it carries, from the top of its frame: where its hands are
+
 #define GLIDE_HEIGHT 4    // px up and down, at scale 1
 #define MIN_GLIDE_MS 2000 // for once up and down
 #define MAX_GLIDE_MS 3500
@@ -16,11 +23,13 @@ struct Pterodactyl {
   int16_t width; // px
   int16_t min_x; // of its top left corner, px, just outside the area
   int16_t max_x;
-  int16_t y;     // of its top left corner, before the glide
+  int16_t min_y; // of its top left corner, px, before the glide
+  float y;       // of its top left corner, before the glide
   int16_t glide; // px up and down
   uint16_t glide_ms;
-  float x;     // of the top left corner, px
-  float speed; // along x, negative is left
+  float x;            // of the top left corner, px
+  float speed;        // along x, negative is left
+  SpriteClip carried; // without a sheet when it carries nothing
 };
 
 static float prv_random(float from, float to) {
@@ -43,7 +52,8 @@ PterodactylRef pterodactyl_init(PterodactylOptions options) {
   pterodactyl->max_x = options.right;
   pterodactyl->glide = glide;
   pterodactyl->glide_ms = random(MIN_GLIDE_MS, MAX_GLIDE_MS);
-  pterodactyl->y = lroundf(prv_random(options.top + glide, options.bottom - height - glide));
+  pterodactyl->min_y = options.top + glide;
+  pterodactyl->y = prv_random(pterodactyl->min_y, options.bottom - height - glide);
 
   bool is_right = random(2) == 0;
   float speed = prv_random(MIN_SPEED, MAX_SPEED) * options.scale;
@@ -57,6 +67,24 @@ void pterodactyl_move(PterodactylRef pterodactyl, float seconds) {
     return;
   }
   pterodactyl->x += pterodactyl->speed * seconds;
+  if (pterodactyl->carried.sheet) {
+    pterodactyl->y = max(pterodactyl->y - CLIMB_SPEED * pterodactyl->scale * seconds, (float)pterodactyl->min_y);
+  }
+}
+
+bool pterodactyl_snatch(PterodactylRef pterodactyl, DisplayRect prey, SpriteClip carried) {
+  if (!pterodactyl || pterodactyl->carried.sheet || !carried.sheet) {
+    return false;
+  }
+  float feet_x = pterodactyl->x + FEET_X * pterodactyl->scale;
+  float feet_y = pterodactyl->y + FEET_Y * pterodactyl->scale;
+  float reach = pterodactyl->width * PTERODACTYL_REACH;
+  if (feet_x < prey.x - reach || feet_x > prey.x + prey.width + reach || feet_y < prey.y - reach ||
+      feet_y > prey.y + prey.height + reach) {
+    return false;
+  }
+  pterodactyl->carried = carried;
+  return true;
 }
 
 bool pterodactyl_is_gone(PterodactylRef pterodactyl) {
@@ -71,6 +99,20 @@ void pterodactyl_draw(PterodactylRef pterodactyl, DisplayRef display, uint32_t n
     return;
   }
   float glide = sinf(2 * PI * (now % pterodactyl->glide_ms) / pterodactyl->glide_ms) * pterodactyl->glide;
+  bool is_flipped = pterodactyl->speed < 0;
+  SpriteClip *carried = &pterodactyl->carried;
+  if (carried->sheet) { // behind it, hanging from its feet by the hands
+    int16_t feet_x = (is_flipped ? pterodactyl->width - FEET_X * pterodactyl->scale : FEET_X * pterodactyl->scale);
+    sprite_draw(SpriteDrawOptions{
+        .display = display,
+        .sheet = carried->sheet,
+        .x = (int16_t)(lroundf(pterodactyl->x) + feet_x - sprite_get_width(carried->sheet, carried->scale) / 2),
+        .y = (int16_t)(lroundf(pterodactyl->y + glide) + FEET_Y * pterodactyl->scale - CARRIED_TOP * carried->scale),
+        .animation = carried->animation,
+        .frame = now / FRAME_MS,
+        .scale = carried->scale,
+        .is_flipped = is_flipped});
+  }
   sprite_draw(SpriteDrawOptions{.display = display,
                                 .sheet = &pterodactyl_sheet,
                                 .x = (int16_t)lroundf(pterodactyl->x),
@@ -78,7 +120,7 @@ void pterodactyl_draw(PterodactylRef pterodactyl, DisplayRef display, uint32_t n
                                 .animation = PTERODACTYL_ANIMATION_FLY,
                                 .frame = now / FRAME_MS,
                                 .scale = pterodactyl->scale,
-                                .is_flipped = pterodactyl->speed < 0});
+                                .is_flipped = is_flipped});
 }
 
 void pterodactyl_deinit(PterodactylRef pterodactyl) {

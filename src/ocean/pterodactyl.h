@@ -1,6 +1,9 @@
 #pragma once
 
 #include "../base/display.h"
+#include "../sprites/sprite.h"
+
+#define PTERODACTYL_REACH 0.05f // in pterodactyl sizes, around prey (pterodactyl_snatch)
 
 typedef struct Pterodactyl *PterodactylRef; // opaque: struct is only defined in pterodactyl.cpp
 
@@ -13,18 +16,23 @@ typedef struct {
 } PterodactylOptions;
 
 // A pterodactyl (sprites/generated/pterodactyl.h) that flies once across an area at its own speed and height, from
-// just outside it on a random side to just outside the other, gliding up and down a little. It doesn't turn. Returns
-// NULL if the options aren't valid or allocation fails. Created by the flock (pterodactyls.h), which owns it.
+// just outside it on a random side to just outside the other, gliding up and down a little. It doesn't turn. It can
+// snatch prey on its way (pterodactyl_snatch) and carry it off, climbing a little. Returns NULL if the options aren't
+// valid or allocation fails. Created by the flock (pterodactyls.h), which owns it.
 PterodactylRef pterodactyl_init(PterodactylOptions options);
 
 // Moves it by its speed, `seconds` being the time since the last move. No-op for NULL.
 void pterodactyl_move(PterodactylRef pterodactyl, float seconds);
 
+// Snatches prey, if it isn't carrying any yet and its feet are at it: within PTERODACTYL_REACH of the rect, in display
+// px. From then on it draws `carried` hanging below it, until it's gone. Returns whether it did. false for NULL.
+bool pterodactyl_snatch(PterodactylRef pterodactyl, DisplayRect prey, SpriteClip carried);
+
 // Whether it has flown out of the other side: the caller can deinit it. false for NULL.
 bool pterodactyl_is_gone(PterodactylRef pterodactyl);
 
-// Draws it where it is on the display, with the frame of its animation and its glide at `now` (millis()). Draws every
-// time, over what's there, which the caller clears first. No-op for NULL.
+// Draws it, and what it carries, where it is on the display, with the frame of its animation and its glide at `now`
+// (millis()). Draws every time, over what's there, which the caller clears first. No-op for NULL.
 void pterodactyl_draw(PterodactylRef pterodactyl, DisplayRef display, uint32_t now);
 
 void pterodactyl_deinit(PterodactylRef pterodactyl);

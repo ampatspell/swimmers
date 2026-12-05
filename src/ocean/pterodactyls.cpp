@@ -68,6 +68,18 @@ void pterodactyls_update(PterodactylsRef pterodactyls, uint32_t now, float secon
   prv_arrive(pterodactyls, now);
 }
 
+bool pterodactyls_snatch(PterodactylsRef pterodactyls, DisplayRect prey, SpriteClip carried) {
+  if (!pterodactyls) {
+    return false;
+  }
+  for (int i = 0; i < pterodactyls->count; i++) {
+    if (pterodactyl_snatch(pterodactyls->flock[i], prey, carried)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void pterodactyls_draw(PterodactylsRef pterodactyls, DisplayRef display, uint32_t now) {
   if (!pterodactyls) {
     return;

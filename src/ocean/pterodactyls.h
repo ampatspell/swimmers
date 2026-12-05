@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../base/display.h"
+#include "../sprites/sprite.h"
 
 #define PTERODACTYLS_MAX_COUNT 4
 
@@ -24,6 +25,10 @@ PterodactylsRef pterodactyls_init(PterodactylsOptions options);
 
 // Moves them all by `seconds`, and lets one come when it's time. `now` is millis(). No drawing. No-op for NULL.
 void pterodactyls_update(PterodactylsRef pterodactyls, uint32_t now, float seconds);
+
+// Lets the first of them that isn't carrying anything and whose feet are at the prey (a rect in display px) snatch it
+// (pterodactyl_snatch), and carry it off looking like `carried`. Returns whether one did. false for NULL.
+bool pterodactyls_snatch(PterodactylsRef pterodactyls, DisplayRect prey, SpriteClip carried);
 
 // Draws them all on the display, at `now` (millis()). Draws every time, over what's there, which the caller clears
 // first. No-op for NULL.

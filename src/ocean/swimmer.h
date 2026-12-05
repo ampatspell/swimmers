@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../base/display.h"
+#include "../sprites/sprite.h"
 
 typedef struct Swimmer *SwimmerRef; // opaque: struct is only defined in swimmer.cpp
 
@@ -17,9 +18,9 @@ typedef struct {
 // Someone swimming along the water's surface, half in the water: a caveman or cavewoman of the sprite sheet
 // (sprites/generated/caveman.h, cavewoman.h), picked at random. Swims left or right at its own speed and bobs up and
 // down a little. It turns at the edges and now and then elsewhere, and passes others in front of or behind them. It can
-// arrive from outside and leave again (swimmer_leave). A caveman, but not a cavewoman, can be bitten from below
-// (swimmer_get_prey): then he sinks. Returns NULL if the options aren't valid or allocation fails. Created by the crowd
-// (swimmers.h), which owns it.
+// arrive from outside and leave again (swimmer_leave). A caveman, but not a cavewoman, is prey
+// (swimmer_get_prey): bitten from below he sinks, snatched from above he's carried off. Returns NULL if the options
+// aren't valid or allocation fails. Created by the crowd (swimmers.h), which owns it.
 SwimmerRef swimmer_init(SwimmerOptions options);
 
 // Changes its speed now and then, and turns at the edges or by chance. `now` is millis() and `seconds` the time since
@@ -33,18 +34,25 @@ void swimmer_move(SwimmerRef swimmer, float seconds);
 // (swimmer_is_gone). No-op for NULL or if it's leaving already.
 void swimmer_leave(SwimmerRef swimmer);
 
-// Whether he can be bitten, and where: the part of him under the water, in display px. Only a caveman who isn't sinking
-// yet can, arriving or leaving or not. false for NULL.
+// Whether he can be bitten or snatched, and where: all of his frame, in display px. Only a caveman who isn't sinking or
+// snatched yet is, arriving or leaving or not. false for NULL.
 bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey);
+
+// How he looks when he's carried off: panicking, at his scale. A clip without a sheet for NULL or one who isn't prey.
+SpriteClip swimmer_get_carried(SwimmerRef swimmer);
+
+// Takes him out of the water: whoever snatched him draws him from now on (swimmer_get_carried), and he's gone at once
+// (swimmer_is_gone). No-op for NULL or one who isn't prey.
+void swimmer_snatch(SwimmerRef swimmer);
 
 // Stops him and lets him sink, panicking and then from halfway down still, straight down to below `bottom`, where he's
 // gone (swimmer_is_gone). No-op for NULL or one that can't be bitten (swimmer_get_prey).
 void swimmer_sink(SwimmerRef swimmer);
 
-// Whether it has been sent away or is sinking, gone or not: it won't stay. false for NULL.
+// Whether it has been sent away, is sinking or was snatched, gone or not: it won't stay. false for NULL.
 bool swimmer_is_leaving(SwimmerRef swimmer);
 
-// Whether it has left, or sunk: the caller can deinit it. false for NULL.
+// Whether it has left, sunk or been snatched: the caller can deinit it. false for NULL.
 bool swimmer_is_gone(SwimmerRef swimmer);
 
 // Draws it where it is on the display, with the frame of its animation and its bob at `now` (millis()). Draws every

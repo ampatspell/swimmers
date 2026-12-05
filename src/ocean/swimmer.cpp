@@ -26,7 +26,7 @@ typedef struct {
   const SpriteSheet *sheet;
   uint8_t animation;
   bool is_prey;
-  uint8_t sink_animation; // when bitten, if is_prey, for the first half of the way down
+  uint8_t sink_animation; // when bitten, if is_prey, for the first half of the way down; also when carried off
   uint8_t sunk_animation; // for the rest of the way
 } Person;
 
@@ -60,6 +60,7 @@ struct Swimmer {
   bool is_arriving;     // still coming in from outside
   bool is_leaving;      // on its way out, the way is_right says
   bool is_sinking;      // bitten; it doesn't swim any more
+  bool is_snatched;     // carried off; it's gone
 };
 
 static float prv_random(float from, float to) {
@@ -167,16 +168,29 @@ void swimmer_move(SwimmerRef swimmer, float seconds) {
 }
 
 bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey) {
-  if (!swimmer || !swimmer->person->is_prey || swimmer->is_sinking) {
+  if (!swimmer || !swimmer->person->is_prey || swimmer->is_sinking || swimmer->is_snatched) {
     return false;
   }
   if (prey) {
-    *prey = DisplayRect{.x = (int16_t)lroundf(swimmer->x),
-                        .y = swimmer->water_y,
-                        .width = swimmer->width,
-                        .height = (int16_t)(swimmer->y + swimmer->height - swimmer->water_y)};
+    *prey = DisplayRect{
+        .x = (int16_t)lroundf(swimmer->x), .y = swimmer->y, .width = swimmer->width, .height = swimmer->height};
   }
   return true;
+}
+
+SpriteClip swimmer_get_carried(SwimmerRef swimmer) {
+  if (!swimmer_get_prey(swimmer, NULL)) {
+    return SpriteClip{};
+  }
+  return SpriteClip{
+      .sheet = swimmer->person->sheet, .animation = swimmer->person->sink_animation, .scale = swimmer->scale};
+}
+
+void swimmer_snatch(SwimmerRef swimmer) {
+  if (!swimmer_get_prey(swimmer, NULL)) {
+    return;
+  }
+  swimmer->is_snatched = true;
 }
 
 void swimmer_sink(SwimmerRef swimmer) {
@@ -190,7 +204,7 @@ void swimmer_sink(SwimmerRef swimmer) {
 }
 
 void swimmer_leave(SwimmerRef swimmer) {
-  if (!swimmer || swimmer->is_leaving || swimmer->is_sinking) {
+  if (!swimmer || swimmer->is_leaving || swimmer->is_sinking || swimmer->is_snatched) {
     return;
   }
   swimmer->is_leaving = true;
@@ -199,10 +213,13 @@ void swimmer_leave(SwimmerRef swimmer) {
 }
 
 bool swimmer_is_leaving(SwimmerRef swimmer) {
-  return swimmer && (swimmer->is_leaving || swimmer->is_sinking);
+  return swimmer && (swimmer->is_leaving || swimmer->is_sinking || swimmer->is_snatched);
 }
 
 bool swimmer_is_gone(SwimmerRef swimmer) {
+  if (swimmer && swimmer->is_snatched) {
+    return true;
+  }
   if (swimmer && swimmer->is_sinking) {
     return swimmer->y + swimmer->depth >= swimmer->bottom;
   }

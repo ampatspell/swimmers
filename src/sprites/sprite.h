@@ -22,6 +22,13 @@ typedef struct {
   const uint8_t *frames;             // one palette index a pixel, row by row from the top left, frame after frame
 } SpriteSheet;
 
+// A sprite's look, wherever it is: a sheet, one of its animations and a scale, e.g. to hand to whoever draws it.
+typedef struct {
+  const SpriteSheet *sheet; // NULL for nothing; not owned
+  uint8_t animation;        // of the sheet's kind
+  uint8_t scale;            // 1 to SPRITE_MAX_SCALE
+} SpriteClip;
+
 typedef struct {
   DisplayRef display;       // what to draw on
   const SpriteSheet *sheet; // which sprite, e.g. &caveman_red_sheet; not owned

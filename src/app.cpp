@@ -30,6 +30,12 @@ static bool prv_bite_handler(DisplayRect prey, uint32_t now, void *context) {
   return piranhas_bite_prey(app->piranhas, prey, now);
 }
 
+// A caveman is snatched if a pterodactyl's feet are at him.
+static bool prv_snatch_handler(DisplayRect prey, SpriteClip carried, uint32_t now, void *context) {
+  AppRef app = (AppRef)context;
+  return pterodactyls_snatch(app->pterodactyls, prey, carried);
+}
+
 AppRef app_init(AppOptions options) {
   GUARD_OPTIONS(options.base, "App needs a base");
   ALLOC_REF(AppRef, app);
@@ -52,7 +58,7 @@ AppRef app_init(AppOptions options) {
                                                 .right = size.width,
                                                 .water_y = water_top,
                                                 .bottom = size.height,
-                                                .bite_handler = prv_bite_handler,
+                                                .handlers = {.bite = prv_bite_handler, .snatch = prv_snatch_handler},
                                                 .context = app});
   GUARD_INIT(app->swimmers, app_deinit, app);
   app->pterodactyls = pterodactyls_init(PterodactylsOptions{.max_count = PTERODACTYL_MAX_COUNT,

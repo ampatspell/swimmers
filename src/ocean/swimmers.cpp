@@ -54,17 +54,22 @@ static void prv_change(SwimmersRef swimmers, uint32_t now) {
   }
 }
 
-// Sinks those the handler says were bitten.
-static void prv_bite(SwimmersRef swimmers, uint32_t now) {
-  SwimmersBiteHandler handler = swimmers->options.bite_handler;
-  if (!handler) {
-    return;
-  }
+// Sinks those who were bitten, and lets go of those who were snatched.
+static void prv_hunt(SwimmersRef swimmers, uint32_t now) {
+  SwimmersHandlers *handlers = &swimmers->options.handlers;
+  void *context = swimmers->options.context;
   for (int i = 0; i < swimmers->count; i++) {
+    SwimmerRef swimmer = swimmers->people[i];
     DisplayRect prey;
-    if (swimmer_get_prey(swimmers->people[i], &prey) && handler(prey, now, swimmers->options.context)) {
+    if (!swimmer_get_prey(swimmer, &prey)) {
+      continue;
+    }
+    if (handlers->bite && handlers->bite(prey, now, context)) {
       LOG_INFO("A piranha bit a caveman");
-      swimmer_sink(swimmers->people[i]);
+      swimmer_sink(swimmer);
+    } else if (handlers->snatch && handlers->snatch(prey, swimmer_get_carried(swimmer), now, context)) {
+      LOG_INFO("A pterodactyl snatched a caveman");
+      swimmer_snatch(swimmer);
     }
   }
 }
@@ -109,7 +114,7 @@ void swimmers_update(SwimmersRef swimmers, uint32_t now, float seconds) {
     swimmer_steer(swimmers->people[i], now, seconds);
     swimmer_move(swimmers->people[i], seconds);
   }
-  prv_bite(swimmers, now);
+  prv_hunt(swimmers, now);
   prv_remove_gone(swimmers);
   prv_change(swimmers, now);
 }
