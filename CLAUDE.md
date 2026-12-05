@@ -18,11 +18,15 @@ Arduino sketch that tests the **Waveshare RP2350-LCD-1.47-A** (RP2350A, 1.47" 17
 
 ## Fishes
 
-`fishes_draw` (`src/fishes/fishes.h`) draws a frame of a 32 px piranha that swims or bites, scaled up 1 to 8 times. It leaves what's around the fish as it is, so fish can overlap.
+The tank (`src/fishes/tank.h`) moves a number of piranhas around and draws them on a full-size canvas (`src/base/canvas.h`, 110 KB of RAM), which it copies to the display about 30 times a second. How fast they swim, how much they avoid each other and how often they bite is at the top of `tank.cpp`.
 
-The tank (`src/fishes/tank.h`) moves a number of fish around and draws them on a full-size canvas (`src/base/canvas.h`, 110 KB of RAM), which it copies to the display about 30 times a second. How fast they swim, how much they avoid each other and how often they bite is at the top of `tank.cpp`.
+The fish is the piranha of `src/sprites/generated/piranha.h`; see Sprites.
 
-`tools/fishes/piranha.py` writes the purple fish of `assets/cavemen-sprite-sheet.png` to `src/fishes/generated/piranha_32x32.h`; don't edit that. Run `./tools/fishes/piranha.py` (needs `uv`) after changing the sheet. The rest of that sheet isn't used.
+## Sprites
+
+`tools/sprites/sprites.py` writes the animations of every sprite in `assets/cavemen-sprite-sheet.png` to `src/sprites/generated/<kind>.h`: caveman (dark, red), cavewoman (blonde, dark), flying machine, small fish, piranha and pterodactyl. Don't edit those. Run `./tools/sprites/sprites.py` (needs `uv`) after changing the sheet; where each animation is in the sheet, and what it's called, is at the top of the script. Each header has an enum of the kind's animations, `<KIND>_<ANIMATION>_FRAME_COUNT`, and a `SpriteSheet` (`src/sprites/sprite.h`) for each variant. Only headers that are included end up in flash.
+
+`sprite_draw` (`src/sprites/sprite.h`) draws a frame of any of them, scaled up 1 to 8 times and mirrored if asked. It leaves what's around the sprite and under its transparent pixels as it is, so sprites can overlap, and keeps no state: the caller passes the sheet, place, animation and frame each time.
 
 ## Code style: modules with opaque types
 
@@ -37,9 +41,9 @@ src/base/display.h        DisplayRef, the type of the library's display
 src/base/rgb_led.cpp/.h   the WS2812 LED, driven by PIO; owned by the base
 src/base/temperature.cpp/.h  the chip's built-in temperature sensor; owned by the base
 src/base/util.h           logging, guards
-src/fishes/fishes.cpp/.h  draws the fish sprites; owned by the app
 src/fishes/tank.cpp/.h    fish that swim around on the whole display; owned by the app
-src/fishes/generated/piranha_32x32.h  the sprites' pixels, palette and animations; generated, see Fishes
+src/sprites/sprite.cpp/.h  the types of the generated sprites, and sprite_draw for any of them; no state
+src/sprites/generated/<kind>.h  each sprite's pixels, palettes and animations; generated, see Sprites
 src/<folder>/<name>.cpp/.h  one feature each
 ```
 

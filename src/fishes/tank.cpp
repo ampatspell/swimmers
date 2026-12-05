@@ -1,6 +1,7 @@
 #include "tank.h"
 #include "../base/canvas.h"
 #include "../base/util.h"
+#include "../sprites/generated/piranha.h"
 
 #define UPDATE_MS 33      // between moves
 #define MAX_UPDATE_MS 100 // the most time a move makes up for, so fish don't jump after a pause
@@ -22,10 +23,10 @@
 #define AVOID_SPEED_Y 30.0f  // larger: fish pass above or below each other
 #define AVOID_MIN_SPEED 5.0f // along x: they slow down for others, but don't swim backwards
 
-#define BITE_MS (FISHES_FRAME_COUNT * FRAME_MS) // the animation, once
-#define BITE_CHANCE 4                           // they bite at one in this many meetings
-#define ALONE_BITE_CHANCE 2                     // the same for a fish that's alone, each time it has rested
-#define BITE_DISTANCE_X 1.1f                    // in fish sizes: how close in front of it another fish has to be
+#define BITE_MS (PIRANHA_BITE_FRAME_COUNT * FRAME_MS) // the animation, once
+#define BITE_CHANCE 4                                 // they bite at one in this many meetings
+#define ALONE_BITE_CHANCE 2                           // the same for a fish that's alone, each time it has rested
+#define BITE_DISTANCE_X 1.1f                          // in fish sizes: how close in front of it another fish has to be
 #define BITE_DISTANCE_Y 0.6f
 #define MIN_REST_MS 2000 // between meetings that count, longer than BITE_MS
 #define MAX_REST_MS 5000
@@ -48,7 +49,7 @@ typedef struct {
 struct Tank {
   TankOptions options;
   CanvasRef canvas;
-  int16_t size;  // of a fish, px
+  int16_t size;  // width of a fish, px
   int16_t max_x; // of a fish's top left corner, px
   int16_t max_y;
   uint32_t last_ms; // when the fish moved last
@@ -172,20 +173,21 @@ static void prv_move(float *position, float *speed, float max_position, float se
 }
 
 TankRef tank_init(TankOptions options) {
-  GUARD_OPTIONS(options.fishes && options.display, "Tank needs fishes and a display");
+  GUARD_OPTIONS(options.display, "Tank needs a display");
   GUARD_OPTIONS(options.count >= 1 && options.count <= TANK_MAX_FISH, "Tank needs 1 to %d fish", TANK_MAX_FISH);
-  GUARD_OPTIONS(options.scale >= 1 && options.scale <= FISHES_MAX_SCALE, "Tank scale must be 1 to %d",
-                FISHES_MAX_SCALE);
+  GUARD_OPTIONS(options.scale >= 1 && options.scale <= SPRITE_MAX_SCALE, "Tank scale must be 1 to %d",
+                SPRITE_MAX_SCALE);
   int16_t width = options.display->width();
   int16_t height = options.display->height();
-  int16_t size = fishes_get_size(options.fishes, options.scale);
-  GUARD_OPTIONS(size <= width && size <= height, "Tank's fish don't fit on the display");
+  int16_t size = sprite_get_width(&piranha_sheet, options.scale);
+  int16_t fish_height = sprite_get_height(&piranha_sheet, options.scale);
+  GUARD_OPTIONS(size <= width && fish_height <= height, "Tank's fish don't fit on the display");
 
   ALLOC_REF(TankRef, tank);
   tank->options = options;
   tank->size = size;
   tank->max_x = width - size;
-  tank->max_y = height - size;
+  tank->max_y = height - fish_height;
   tank->canvas = canvas_init(CanvasOptions{.width = width, .height = height});
   GUARD_INIT(tank->canvas, tank_deinit, tank);
 
@@ -237,14 +239,14 @@ void tank_draw(TankRef tank) {
     const Fish *fish = &tank->fish[i];
     // Swimming not all in step, but a bite from its first frame.
     uint32_t frame = fish->is_biting ? (tank->last_ms - fish->met_ms) / FRAME_MS : tank->last_ms / FRAME_MS + i;
-    fishes_draw(tank->options.fishes,
-                FishesDrawOptions{.display = display,
+    sprite_draw(SpriteDrawOptions{.display = display,
+                                  .sheet = &piranha_sheet,
                                   .x = (int16_t)lroundf(fish->x),
                                   .y = (int16_t)lroundf(fish->y),
-                                  .animation = fish->is_biting ? FISH_ANIMATION_BITE : FISH_ANIMATION_SWIM,
+                                  .animation = fish->is_biting ? PIRANHA_ANIMATION_BITE : PIRANHA_ANIMATION_SWIM,
                                   .frame = frame,
                                   .scale = tank->options.scale,
-                                  .is_right = prv_is_facing_right(fish)});
+                                  .is_flipped = !prv_is_facing_right(fish)});
   }
   canvas_draw(tank->canvas, tank->options.display, 0, 0);
 }

@@ -1,0 +1,164 @@
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow==12.*"]
+# ///
+"""Writes the animations of every sprite in assets/cavemen-sprite-sheet.png to src/sprites/generated/<kind>.h.
+
+The sheet has 64x64 cells, 16 a row; an animation's frames follow each other and go on in the next row. A kind (the
+caveman, say) has its animations at the same places in each of its variants (the dark-haired and the red-haired one),
+so they share one header and one enum. Only the box SHEETS gives of each cell is stored. Stops if that cuts something
+off. The sheet doesn't say where an animation starts and ends or what it is: the names here are from looking at it.
+Needs uv (it fetches the dependencies).
+
+Usage: ./tools/sprites/sprites.py
+"""
+from pathlib import Path
+
+from PIL import Image
+
+CELL = 64  # px, width and height of a cell in the sheet
+COLUMNS = 16  # cells in a row
+
+
+def cells(row, column, count):
+    """count frames, one a cell from row, column on: the top left corner and the width and height, in px."""
+    first = row * COLUMNS + column
+    return [((n % COLUMNS) * CELL, (n // COLUMNS) * CELL, CELL) for n in range(first, first + count)]
+
+
+def quarter(cell, dx, dy):
+    """One frame in the quarter of cell that starts dx, dy px from its top left, for cells with four sprites."""
+    x, y, size = cell
+    return [(x + dx, y + dy, size // 2)]
+
+
+# Every kind: its box (left, top, right, bottom in px, within a frame), its variants by name and the row of the
+# cell its first animation starts in, and its animations by name: the frames, given for a variant that starts in row 0.
+CAVEMAN = [("IDLE", cells(0, 0, 12)), ("WALK", cells(0, 12, 6)), ("TALK", cells(1, 2, 6)), ("PANIC", cells(1, 8, 8)),
+           ("FIDGET", cells(2, 0, 6)), ("SWIM", cells(2, 6, 6))]
+CAVEWOMAN = [("IDLE", cells(0, 0, 10)), ("WALK", cells(0, 10, 4)), ("FIDGET", cells(0, 14, 3)),
+             ("PANIC", cells(1, 1, 4)), ("CHEER", cells(1, 5, 4)), ("SWIM", cells(1, 9, 6))]
+SMALL_FISH = cells(10, 15, 1)[0]  # four fish in one cell, a quarter each
+SHEETS = {
+    "caveman": {"box": (12, 10, 52, 50), "variants": {"dark": 0, "red": 3}, "animations": CAVEMAN},
+    "cavewoman": {"box": (12, 10, 52, 50), "variants": {"blonde": 6, "dark": 8}, "animations": CAVEWOMAN},
+    "flying_machine": {"box": (0, 5, 64, 53), "variants": {"flying_machine": 10},
+                       "animations": [("IDLE", cells(0, 0, 11)), ("SPIN", cells(0, 11, 3))]},
+    "small_fish": {"box": (0, 8, 32, 24), "variants": {"small_fish": 0},
+                   "animations": [("GREY", quarter(SMALL_FISH, 0, 0)), ("RED", quarter(SMALL_FISH, 32, 0)),
+                                  ("PINK", quarter(SMALL_FISH, 0, 32)), ("BLUE", quarter(SMALL_FISH, 32, 32))]},
+    "piranha": {"box": (16, 15, 48, 47), "variants": {"piranha": 11},
+                "animations": [("SWIM", cells(0, 0, 4)), ("BITE", cells(0, 4, 4))]},
+    "pterodactyl": {"box": (6, 4, 62, 60), "variants": {"pterodactyl": 11}, "animations": [("FLY", cells(0, 8, 7))]},
+}
+
+root = Path(__file__).resolve().parent.parent.parent
+sheet_path = root / "assets/cavemen-sprite-sheet.png"
+generated_path = root / "src/sprites/generated"
+
+
+def read_frames(sheet, box, row, frames):
+    """The RGBA pixels of each frame, row by row from the top left."""
+    left, top, right, bottom = box
+    pixels = []
+    for x, y, size in frames:
+        y += row * CELL
+        cell = sheet.crop((x, y, x + size, y + size))
+        found = cell.getchannel("A").getbbox()
+        where = f"the cell at {x}, {y} px"
+        if not found:
+            raise SystemExit(f"{sheet_path.name} has nothing in {where}")
+        if found[0] < left or found[1] < top or found[2] > right or found[3] > bottom:
+            raise SystemExit(f"What's in {where} doesn't fit in the box {box}")
+        frame = cell.crop(box)
+        pixels.append([frame.getpixel((x, y)) for y in range(frame.height) for x in range(frame.width)])
+    return pixels
+
+
+def to_indexes(frames):
+    """Palette indexes of every frame's pixels, and the palette: RGB565, 0 is transparent."""
+    palette = {None: 0}
+    indexes = []
+    for frame in frames:
+        for r, g, b, a in frame:
+            if a not in (0, 255):
+                raise SystemExit("The sheet has half-transparent pixels, which aren't stored")
+            color = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3 if a else None
+            indexes.append(palette.setdefault(color, len(palette)))
+    if len(palette) > 256:
+        raise SystemExit(f"{len(palette)} colours don't fit in a byte")
+    return indexes, list(palette)
+
+
+def write_header(kind, sheet):
+    upper = kind.upper()
+    type_name = "".join(word.capitalize() for word in kind.split("_"))
+    left, top, right, bottom = sheet["box"]
+    width, height = right - left, bottom - top
+    animations = sheet["animations"]
+    lines = [
+        "#pragma once",
+        "",
+        "// Generated by tools/sprites/sprites.py from assets/cavemen-sprite-sheet.png: don't edit.",
+        "// clang-format off",
+        "",
+        '#include "../sprite.h"',
+        "",
+        f"#define {upper}_WIDTH {width} // px, of every frame",
+        f"#define {upper}_HEIGHT {height}",
+        *(f"#define {upper}_{name}_FRAME_COUNT {len(frames)}" for name, frames in animations),
+        "",
+        "typedef enum {",
+        *(f"  {upper}_ANIMATION_{name}," for name, _ in animations),
+        f"  {upper}_ANIMATION_COUNT, // not an animation",
+        f"}} {type_name}Animation;",
+        "",
+        f"// Where each {type_name}Animation's frames are in a variant's frames.",
+        f"inline const SpriteAnimation {kind}_animations[{upper}_ANIMATION_COUNT] = {{",
+    ]
+    first = 0
+    for name, frames in animations:
+        lines.append(f"  {{{first}, {len(frames)}}}, // {name}")
+        first += len(frames)
+    lines += ["};", ""]
+
+    total = 0
+    with Image.open(sheet_path) as image:
+        rgba = image.convert("RGBA")
+    for variant, row in sheet["variants"].items():
+        name = variant if variant == kind else f"{kind}_{variant}"
+        frames = [pixels for _, f in animations for pixels in read_frames(rgba, sheet["box"], row, f)]
+        indexes, palette = to_indexes(frames)
+        colors = ", ".join(f"0x{color or 0:04X}" for color in palette)
+        lines += [
+            "// RGB565, by palette index. 0 is transparent.",
+            f"inline const uint16_t {name}_palette[{len(palette)}] = {{{colors}}};",
+            "",
+            "// One palette index a pixel, row by row from the top left, frame after frame.",
+            f"inline const uint8_t {name}_frames[{len(frames)} * {upper}_WIDTH * {upper}_HEIGHT] = {{",
+        ]
+        position = 0
+        for animation, f in animations:
+            for frame in range(len(f)):
+                lines.append(f"  // {animation} {frame}")
+                for _ in range(height):
+                    lines.append("  " + " ".join(f"{index:3}," for index in indexes[position : position + width]))
+                    position += width
+        lines += [
+            "};",
+            "",
+            f"inline const SpriteSheet {name}_sheet = {{",
+            f"  {upper}_WIDTH, {upper}_HEIGHT, {name}_palette, {kind}_animations, {upper}_ANIMATION_COUNT, {name}_frames,",
+            "};",
+            "",
+        ]
+        total += len(frames)
+    path = generated_path / f"{kind}.h"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"Wrote {len(sheet['variants'])} x {len(animations)} animations, {total} frames, to {path.relative_to(root)}")
+
+
+generated_path.mkdir(parents=True, exist_ok=True)
+for kind, sheet in SHEETS.items():
+    write_header(kind, sheet)

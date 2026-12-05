@@ -1,6 +1,5 @@
 #include "app.h"
 #include "base/util.h"
-#include "fishes/fishes.h"
 #include "fishes/tank.h"
 #include <hardware/clocks.h>
 
@@ -11,7 +10,6 @@
 
 struct App {
   BaseRef base; // not owned
-  FishesRef fishes;
   TankRef tank;
   uint32_t uptime_s;
   bool is_started; // whether uptime_s has been set, by the first update
@@ -21,10 +19,7 @@ AppRef app_init(AppOptions options) {
   GUARD_OPTIONS(options.base, "App needs a base");
   ALLOC_REF(AppRef, app);
   app->base = options.base;
-  app->fishes = fishes_init();
-  GUARD_INIT(app->fishes, app_deinit, app);
-  app->tank = tank_init(TankOptions{.fishes = app->fishes,
-                                    .display = base_get_display(app->base),
+  app->tank = tank_init(TankOptions{.display = base_get_display(app->base),
                                     .count = FISH_COUNT,
                                     .scale = FISH_SCALE,
                                     .background = BACKGROUND_COLOR});
@@ -62,6 +57,5 @@ void app_deinit(AppRef app) {
     return;
   }
   tank_deinit(app->tank);
-  fishes_deinit(app->fishes);
   free(app);
 }
