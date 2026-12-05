@@ -2,6 +2,7 @@
 
 #include "../base/display.h"
 #include "../sprites/sprite.h"
+#include "blood.h"
 
 #define PTERODACTYLS_MAX_COUNT 4
 
@@ -14,6 +15,7 @@ typedef struct {
   int16_t top;
   int16_t right; // exclusive
   int16_t bottom;
+  BloodRef blood; // what what they carry bleeds into; NULL: it doesn't; not owned, must outlive them
 } PterodactylsOptions;
 
 // Pterodactyls (pterodactyl.h) that fly over the area from time to time: none at first, then every 10 to 30 s one

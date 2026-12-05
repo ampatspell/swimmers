@@ -22,7 +22,8 @@ static SwimmerRef prv_create(SwimmersRef swimmers, bool is_arriving, float start
                                      .surface = options->surface,
                                      .bottom = options->bottom,
                                      .start_x = start_x,
-                                     .is_arriving = is_arriving});
+                                     .is_arriving = is_arriving,
+                                     .blood = options->blood});
 }
 
 // Now and then one more swims in, or one swims out.

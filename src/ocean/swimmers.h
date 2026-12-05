@@ -2,6 +2,7 @@
 
 #include "../base/display.h"
 #include "../sprites/sprite.h"
+#include "blood.h"
 #include "surface.h"
 
 #define SWIMMERS_MAX_COUNT 8
@@ -28,6 +29,7 @@ typedef struct {
   int16_t water_y;    // px: the line of the water's surface, which they swim on, half in the water
   SurfaceRef surface; // if not NULL, they float on it instead, around water_y; not owned, must outlive them
   int16_t bottom;     // px: those who sink are gone below this, e.g. the display's height
+  BloodRef blood;     // what the bitten and snatched bleed into; NULL: they don't; not owned, must outlive them
   SwimmersHandlers handlers; // what happens to prey; all NULL: nothing
   void *context;             // handed to the handlers
 } SwimmersOptions;
@@ -36,9 +38,9 @@ typedef struct {
 // number from min_count to max_count, spread out from left to right; every 8 to 20 s one more swims in from the left
 // or right, or one swims out, so that there are sometimes more and sometimes fewer, but never fewer than min_count or
 // more than max_count, not counting one that's on its way out or sinking. A caveman whom the handlers say was bitten
-// struggles a while and sinks out of sight; one who was snatched is gone at once. Returns NULL if the options aren't
-// valid, the swimmers don't fit or allocation fails. Owned by the app (app.h), which hands it to the ocean (ocean.h) to
-// move and draw.
+// struggles a while, bleeding, and sinks out of sight; one who was snatched is gone at once, in a burst of blood.
+// Returns NULL if the options aren't valid, the swimmers don't fit or allocation fails. Owned by the app (app.h), which
+// hands it to the ocean (ocean.h) to move and draw.
 SwimmersRef swimmers_init(SwimmersOptions options);
 
 // Moves them all by `seconds`, asks the handlers about prey, and lets one come or go when it's time.

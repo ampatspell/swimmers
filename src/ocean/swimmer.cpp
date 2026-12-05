@@ -20,6 +20,19 @@
 #define SHAKE_WIDTH 1.0f // px left and right while he struggles, at scale 1
 #define SHAKE_MS 160     // for once left and right
 
+// Blood, at scale 1: a burst when he's bitten or snatched, spurts now and then while he struggles, and a trail as he
+// sinks (blood.h).
+#define BITE_DROPS 40    // up from the water, and as many again into it
+#define BITE_SPEED 110   // px a second, the most
+#define SNATCH_DROPS 30  // every way from him
+#define SNATCH_SPEED 90  // px a second
+#define MIN_SPURT_MS 120 // between spurts while he struggles
+#define MAX_SPURT_MS 350
+#define SPURT_DROPS 10 // up from the water
+#define SPURT_SPEED 95 // px a second
+#define TRAIL_MS 90    // between drops he leaves as he sinks
+#define TRAIL_SPEED 12 // px a second
+
 #define BOB_HEIGHT 1.5f // px up and down, at scale 1
 #define MIN_BOB_MS 1200 // for once up and down
 #define MAX_BOB_MS 2000
@@ -67,6 +80,8 @@ struct Swimmer {
   bool is_sinking;      // bitten; it doesn't swim any more
   float struggle;       // seconds it still struggles in place before it sinks
   bool is_snatched;     // carried off; it's gone
+  BloodRef blood;       // not owned; NULL: it doesn't bleed
+  float bleed;          // seconds until it bleeds next, while sinking
 };
 
 static float prv_random(float from, float to) {
@@ -93,6 +108,37 @@ static uint8_t prv_get_animation(SwimmerRef swimmer) {
   }
   bool is_halfway = swimmer->depth >= (swimmer->bottom - swimmer->y) / 2.0f;
   return is_halfway ? swimmer->person->sunk_animation : swimmer->person->sink_animation;
+}
+
+// Flings out blood from his middle, where the water is, or `offset_y` px below; while he sinks, from where he is now.
+static void prv_spurt(SwimmerRef swimmer, float offset_y, uint8_t count, float speed, bool is_up) {
+  if (!swimmer->blood || count == 0) {
+    return;
+  }
+  blood_spurt(swimmer->blood,
+              BloodSpurt{.x = swimmer->x + swimmer->width / 2.0f,
+                         .y = swimmer->y + swimmer->rise + swimmer->depth + swimmer->height / 2.0f + offset_y,
+                         .vx = swimmer->speed,
+                         .vy = 0,
+                         .count = count,
+                         .speed = speed * swimmer->scale,
+                         .is_up = is_up});
+}
+
+// Spurts blood up out of the water and into it now and then while he struggles, and leaves a trail as he sinks.
+static void prv_bleed(SwimmerRef swimmer, float seconds) {
+  swimmer->bleed -= seconds;
+  if (swimmer->bleed > 0) {
+    return;
+  }
+  if (swimmer->struggle > 0) {
+    swimmer->bleed = random(MIN_SPURT_MS, MAX_SPURT_MS) / 1000.0f;
+    prv_spurt(swimmer, -1, random(SPURT_DROPS / 2, SPURT_DROPS + 1), SPURT_SPEED, true);
+    prv_spurt(swimmer, swimmer->height / 4.0f, random(1, 4), SPURT_SPEED / 3, false);
+  } else {
+    swimmer->bleed = TRAIL_MS / 1000.0f;
+    prv_spurt(swimmer, 0, random(1, 3), TRAIL_SPEED, false);
+  }
 }
 
 // Along x; stops at the edges.
@@ -123,6 +169,7 @@ SwimmerRef swimmer_init(SwimmerOptions options) {
   swimmer->water_y = options.water_y;
   swimmer->surface = options.surface;
   swimmer->bottom = options.bottom;
+  swimmer->blood = options.blood;
 
   uint32_t now = millis();
   prv_decide(swimmer, now);
@@ -171,6 +218,9 @@ void swimmer_move(SwimmerRef swimmer, float seconds) {
   if (!swimmer) {
     return;
   }
+  if (swimmer->is_sinking) {
+    prv_bleed(swimmer, seconds);
+  }
   if (swimmer->is_sinking && swimmer->struggle > 0) {
     swimmer->struggle -= seconds;
     return;
@@ -213,6 +263,8 @@ void swimmer_snatch(SwimmerRef swimmer) {
     return;
   }
   swimmer->is_snatched = true;
+  prv_spurt(swimmer, 0, SNATCH_DROPS, SNATCH_SPEED, false);
+  prv_spurt(swimmer, -1, SNATCH_DROPS / 2, SNATCH_SPEED, true);
 }
 
 void swimmer_sink(SwimmerRef swimmer) {
@@ -224,6 +276,8 @@ void swimmer_sink(SwimmerRef swimmer) {
   swimmer->is_sinking = true;
   swimmer->struggle = SWIMMER_STRUGGLE_MS / 1000.0f;
   swimmer->is_arriving = false;
+  prv_spurt(swimmer, -1, BITE_DROPS, BITE_SPEED, true);
+  prv_spurt(swimmer, swimmer->height / 4.0f, BITE_DROPS, BITE_SPEED / 2, false);
 }
 
 void swimmer_leave(SwimmerRef swimmer) {

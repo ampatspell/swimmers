@@ -28,7 +28,8 @@ static void prv_arrive(PterodactylsRef pterodactyls, uint32_t now) {
                                                                    .left = options->left,
                                                                    .top = options->top,
                                                                    .right = options->right,
-                                                                   .bottom = options->bottom});
+                                                                   .bottom = options->bottom,
+                                                                   .blood = options->blood});
   if (pterodactyl) { // without memory, or room, none comes this time
     pterodactyls->flock[pterodactyls->count++] = pterodactyl;
   }
@@ -62,7 +63,7 @@ void pterodactyls_update(PterodactylsRef pterodactyls, uint32_t now, float secon
     return;
   }
   for (int i = 0; i < pterodactyls->count; i++) {
-    pterodactyl_move(pterodactyls->flock[i], seconds);
+    pterodactyl_move(pterodactyls->flock[i], now, seconds);
   }
   prv_remove_gone(pterodactyls);
   prv_arrive(pterodactyls, now);

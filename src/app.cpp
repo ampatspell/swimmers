@@ -22,6 +22,7 @@ struct App {
   SwimmersRef swimmers;
   PterodactylsRef pterodactyls;
   SurfaceRef surface;
+  BloodRef blood;
   OceanRef ocean;
 };
 
@@ -46,6 +47,14 @@ AppRef app_init(AppOptions options) {
   int16_t water_top = lroundf(size.height * WATER_TOP);
   app->surface = surface_init(SurfaceOptions{.top = water_top});
   GUARD_INIT(app->surface, app_deinit, app);
+  app->blood = blood_init(BloodOptions{
+      .surface = app->surface,
+      .left = 0,
+      .right = size.width,
+      .bottom = size.height,
+      .water = BACKGROUND_COLOR,
+  });
+  GUARD_INIT(app->blood, app_deinit, app);
   app->piranhas = piranhas_init(PiranhasOptions{.min_count = FISH_MIN_COUNT,
                                                 .max_count = FISH_MAX_COUNT,
                                                 .scale = FISH_SCALE,
@@ -62,6 +71,7 @@ AppRef app_init(AppOptions options) {
                                                 .water_y = water_top,
                                                 .surface = app->surface,
                                                 .bottom = size.height,
+                                                .blood = app->blood,
                                                 .handlers = {.bite = prv_bite_handler, .snatch = prv_snatch_handler},
                                                 .context = app});
   GUARD_INIT(app->swimmers, app_deinit, app);
@@ -70,13 +80,15 @@ AppRef app_init(AppOptions options) {
                                                             .left = 0,
                                                             .top = 0,
                                                             .right = size.width,
-                                                            .bottom = (int16_t)(water_top + PTERODACTYL_DIP)});
+                                                            .bottom = (int16_t)(water_top + PTERODACTYL_DIP),
+                                                            .blood = app->blood});
   GUARD_INIT(app->pterodactyls, app_deinit, app);
   app->ocean = ocean_init(OceanOptions{.display = display,
                                        .piranhas = app->piranhas,
                                        .swimmers = app->swimmers,
                                        .pterodactyls = app->pterodactyls,
                                        .surface = app->surface,
+                                       .blood = app->blood,
                                        .sky = SKY_COLOR,
                                        .water = BACKGROUND_COLOR});
   GUARD_INIT(app->ocean, app_deinit, app);
@@ -105,6 +117,7 @@ void app_deinit(AppRef app) {
   pterodactyls_deinit(app->pterodactyls);
   swimmers_deinit(app->swimmers);
   piranhas_deinit(app->piranhas);
+  blood_deinit(app->blood);
   surface_deinit(app->surface);
   free(app);
 }

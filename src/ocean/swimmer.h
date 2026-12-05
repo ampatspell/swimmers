@@ -2,6 +2,7 @@
 
 #include "../base/display.h"
 #include "../sprites/sprite.h"
+#include "blood.h"
 #include "surface.h"
 
 #define SWIMMER_STRUGGLE_MS 3000 // how long a bitten caveman struggles in place before he sinks (swimmer_sink)
@@ -17,6 +18,7 @@ typedef struct {
   int16_t bottom;     // px: one that sinks is gone once all of it is below this, e.g. the display's height
   float start_x;      // 0 to 1: how far along it starts; not used when it's arriving
   bool is_arriving;   // whether it swims in from outside instead, from the left or right
+  BloodRef blood;     // what he bleeds into when he's bitten or snatched; NULL: he doesn't; not owned
 } SwimmerOptions;
 
 // Someone swimming along the water's surface, half in the water: a caveman or cavewoman of the sprite sheet
@@ -45,13 +47,13 @@ bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey);
 // How he looks when he's carried off: panicking, at his scale. A clip without a sheet for NULL or one who isn't prey.
 SpriteClip swimmer_get_carried(SwimmerRef swimmer);
 
-// Takes him out of the water: whoever snatched him draws him from now on (swimmer_get_carried), and he's gone at once
-// (swimmer_is_gone). No-op for NULL or one who isn't prey.
+// Takes him out of the water, in a burst of blood: whoever snatched him draws him from now on (swimmer_get_carried),
+// and he's gone at once (swimmer_is_gone). No-op for NULL or one who isn't prey.
 void swimmer_snatch(SwimmerRef swimmer);
 
-// Stops him where he is: he struggles, panicking and shaking, for SWIMMER_STRUGGLE_MS, and then sinks, panicking and
-// from halfway down still, straight down to below `bottom`, where he's gone (swimmer_is_gone). No-op for NULL or one
-// that can't be bitten (swimmer_get_prey).
+// Stops him where he is, in a burst of blood: he struggles, panicking, shaking and spurting blood, for
+// SWIMMER_STRUGGLE_MS, and then sinks, panicking and from halfway down still, straight down to below `bottom`, leaving
+// a trail of blood, where he's gone (swimmer_is_gone). No-op for NULL or one that can't be bitten (swimmer_get_prey).
 void swimmer_sink(SwimmerRef swimmer);
 
 // Whether it has been sent away, is sinking or was snatched, gone or not: it won't stay. false for NULL.

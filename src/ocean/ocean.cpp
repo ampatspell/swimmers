@@ -31,8 +31,9 @@ static void prv_draw_water(OceanRef ocean, DisplayRef display, DisplaySize size)
 }
 
 OceanRef ocean_init(OceanOptions options) {
-  GUARD_OPTIONS(options.display && options.piranhas && options.swimmers && options.pterodactyls && options.surface,
-                "Ocean needs a display, piranhas, swimmers, pterodactyls and a surface");
+  GUARD_OPTIONS(options.display && options.piranhas && options.swimmers && options.pterodactyls && options.surface &&
+                    options.blood,
+                "Ocean needs a display, piranhas, swimmers, pterodactyls, a surface and blood");
   DisplaySize size = display_get_size(options.display);
 
   ALLOC_REF(OceanRef, ocean);
@@ -58,6 +59,7 @@ void ocean_update(OceanRef ocean) {
   piranhas_update(ocean->options.piranhas, now, seconds);
   swimmers_update(ocean->options.swimmers, now, seconds);
   pterodactyls_update(ocean->options.pterodactyls, now, seconds);
+  blood_update(ocean->options.blood, now, seconds);
   ocean->is_dirty = true;
 }
 
@@ -72,6 +74,7 @@ void ocean_draw(OceanRef ocean) {
   prv_draw_water(ocean, display, size);
   piranhas_draw(ocean->options.piranhas, display, ocean->last_ms);
   swimmers_draw(ocean->options.swimmers, display, ocean->last_ms);
+  blood_draw(ocean->options.blood, display);
   pterodactyls_draw(ocean->options.pterodactyls, display, ocean->last_ms);
   canvas_draw(ocean->canvas, ocean->options.display, 0, 0);
 }
