@@ -18,9 +18,9 @@ Arduino sketch that tests the **Waveshare RP2350-LCD-1.47-A** (RP2350A, 1.47" 17
 
 ## Ocean
 
-The ocean (`src/ocean/ocean.h`) is water from 15% of the display's height down, with sky above. A school of piranhas (`src/ocean/piranhas.h`, each one `src/ocean/piranha.h`) swims around in it, between a least and a most number of them (`app.cpp`): now and then one swims in from a side, or one swims out. The ocean draws them on a full-size canvas (`src/base/canvas.h`, 110 KB of RAM), which it copies to the display about 30 times a second. Where the water starts, how many fish there are and how large is at the top of `app.cpp`, which creates the school and hands it to the ocean; how often a fish comes or goes at the top of `piranhas.cpp`; how fast the fish swim, how much they avoid each other and how often they bite is at the top of `piranha.cpp`.
+The ocean (`src/ocean/ocean.h`) is water from 15% of the display's height down, with sky above. A school of piranhas (`src/ocean/piranhas.h`, each one `src/ocean/piranha.h`) swims around in it, between a least and a most number of them (`app.cpp`): now and then one swims in from a side, or one swims out. A crowd of cavemen and cavewomen (`src/ocean/swimmers.h`, each one `src/ocean/swimmer.h`) swims the same way along the surface, half in the water, over the fish. The ocean draws them on a full-size canvas (`src/base/canvas.h`, 110 KB of RAM), which it copies to the display about 30 times a second. Where the water starts, how many fish and swimmers there are and how large is at the top of `app.cpp`, which creates the school and the crowd and hands them to the ocean; how often a fish or swimmer comes or goes at the top of `piranhas.cpp` and `swimmers.cpp`; how fast the fish swim, how much they avoid each other and how often they bite is at the top of `piranha.cpp`; how fast people swim and bob at the top of `swimmer.cpp`.
 
-The fish is drawn with the piranha of `src/sprites/generated/piranha.h`; see Sprites.
+The fish is drawn with the piranha of `src/sprites/generated/piranha.h`, a swimmer with the swimming animation of one of the four cavemen and cavewomen; see Sprites.
 
 ## Sprites
 
@@ -34,16 +34,18 @@ Same conventions as the user's timetable sketch (`../timetable`) and Pebble C pr
 
 ```
 pico.ino                  #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
-src/app.cpp/.h            what the device does: the fish on the display
+src/app.cpp/.h            what the device does: the ocean on the display
 src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED, the temperature and the app
 src/base/canvas.cpp/.h    an off-screen buffer to draw on like on the display; owned by the module that creates it
 src/base/display.h        DisplayRef, the type of the library's display, and display_get_size
 src/base/rgb_led.cpp/.h   the WS2812 LED, driven by PIO; owned by the base
 src/base/temperature.cpp/.h  the chip's built-in temperature sensor; owned by the base
 src/base/util.h           logging, guards
-src/ocean/ocean.cpp/.h   water with sky above, and fish that swim around in it; owned by the app
+src/ocean/ocean.cpp/.h   water with sky above, fish that swim around in it and people on top; owned by the app
 src/ocean/piranhas.cpp/.h  the school of fish in the water, which come and go; owned by the app, moved and drawn by the ocean
 src/ocean/piranha.cpp/.h  one fish, which swims with the others of its school; owned by the school
+src/ocean/swimmers.cpp/.h  the people who swim on top of the water, who come and go; owned by the app, moved and drawn by the ocean
+src/ocean/swimmer.cpp/.h  one of them, a caveman or cavewoman; owned by the crowd
 src/sprites/sprite.cpp/.h  the types of the generated sprites, and sprite_draw for any of them; no state
 src/sprites/generated/<kind>.h  each sprite's pixels, palettes and animations; generated, see Sprites
 src/<folder>/<name>.cpp/.h  one feature each
