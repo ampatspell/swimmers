@@ -132,4 +132,6 @@ void ticker_deinit(TickerRef ticker) {
 
 Run `./tools/format.sh` after changing code: it runs `clang-format` (from Homebrew) on `pico.ino` and everything in `src/`.
 
+`./tools/cloc.sh` counts the lines of `pico.ino`, `src/` and `tools/` with `cloc` (from Homebrew), without the generated sprite headers; options are passed on, e.g. `--by-file`.
+
 `.clang-format`: LLVM base, `IndentWidth: 2`, `UseTab: Never`, `PointerAlignment: Right`, `ColumnLimit: 140`, `AllowShortFunctionsOnASingleLine: None`.
