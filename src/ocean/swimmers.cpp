@@ -48,7 +48,7 @@ static void prv_change(SwimmersRef swimmers, uint32_t now) {
       swimmers->people[swimmers->count++] = swimmer;
     }
   } else if (can_leave) {
-    uint8_t leaving = random(staying); // the how-manyth of those staying
+    uint8_t leaving = random(staying); // the how-many of those staying
     for (int i = 0; i < swimmers->count; i++) {
       if (!swimmer_is_leaving(swimmers->people[i]) && leaving-- == 0) {
         swimmer_leave(swimmers->people[i]);
