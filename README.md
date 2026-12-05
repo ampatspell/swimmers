@@ -4,7 +4,7 @@ An Arduino sketch for the [Waveshare RP2350-LCD-1.47-A](https://www.waveshare.co
 
 ![A piranha has bitten a caveman and holds him under, with blood rising to the surface](screenshots/screenshot_4.png)
 ![A pterodactyl carries off a caveman, dripping blood into the water](screenshots/screenshot_5.png)
-| ![Cavemen swimming, piranhas below, a pterodactyl overhead](screenshots/screenshot_1.png)
+![Cavemen swimming, piranhas below, a pterodactyl overhead](screenshots/screenshot_1.png)
 ![A pterodactyl flies low over the swimmers](screenshots/screenshot_2.png)
 
 The screenshots come straight from the board: `./tools/screenshot.py` asks the running sketch for its frame over USB serial and saves it as a PNG, scaled up 4×.
