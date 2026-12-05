@@ -35,7 +35,7 @@ The fish is drawn with the piranha of `src/sprites/generated/piranha.h`, a swimm
 Same conventions as the user's timetable sketch (`../timetable`) and Pebble C projects. Write C-style code in C++ files (the GFX library is C++, so modules are `.cpp`).
 
 ```
-swimmers.ino                  #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
+swimmers.ino              #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
 src/app.cpp/.h            what the device does: the ocean on the display
 src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED, the temperature and the app
 src/base/canvas.cpp/.h    an off-screen buffer to draw on like on the display; owned by the module that creates it
