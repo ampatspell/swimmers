@@ -1,3 +1,7 @@
 {
-  "workbench.colorTheme": "One Monokai"
+  "workbench.colorTheme": "One Monokai",
+  "cSpell.words": [
+    "Deinits",
+    "Waveshare"
+  ]
 }
