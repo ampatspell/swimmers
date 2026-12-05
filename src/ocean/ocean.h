@@ -10,9 +10,9 @@
 typedef struct Ocean *OceanRef; // opaque: struct is only defined in ocean.cpp
 
 typedef struct {
-  DisplayRef display;   // not owned; the ocean takes all of it
-  PiranhasRef piranhas; // the fish, which swim in the water; not owned, must outlive the ocean
-  SwimmersRef swimmers; // the people, who swim on top of the water, over the fish; not owned, must outlive the ocean
+  DisplayRef display;           // not owned; the ocean takes all of it
+  PiranhasRef piranhas;         // the fish, which swim in the water; not owned, must outlive the ocean
+  SwimmersRef swimmers;         // the people, who swim on top of the water, over the fish; not owned, must outlive the ocean
   PterodactylsRef pterodactyls; // which fly over now and then, over everyone; not owned, must outlive the ocean
   SurfaceRef surface;           // where the water starts, with sky above; not owned, must outlive the ocean
   BloodRef blood; // that the bitten and snatched bleed, over the fish and swimmers; not owned, must outlive the ocean

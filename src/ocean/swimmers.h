@@ -21,15 +21,15 @@ typedef struct {
 } SwimmersHandlers;
 
 typedef struct {
-  uint8_t min_count;  // 0 to SWIMMERS_MAX_COUNT
-  uint8_t max_count;  // min_count to SWIMMERS_MAX_COUNT, at least 1; the same for a fixed number
-  uint8_t scale;      // of each swimmer, 1 to SPRITE_MAX_SCALE (sprite.h); they have to fit between left and right
-  int16_t left;       // where they swim along the water, px; they come in and go out at its left and right
-  int16_t right;      // exclusive
-  int16_t water_y;    // px: the line of the water's surface, which they swim on, half in the water
-  SurfaceRef surface; // if not NULL, they float on it instead, around water_y; not owned, must outlive them
-  int16_t bottom;     // px: those who sink are gone below this, e.g. the display's height
-  BloodRef blood;     // what the bitten and snatched bleed into; NULL: they don't; not owned, must outlive them
+  uint8_t min_count;         // 0 to SWIMMERS_MAX_COUNT
+  uint8_t max_count;         // min_count to SWIMMERS_MAX_COUNT, at least 1; the same for a fixed number
+  uint8_t scale;             // of each swimmer, 1 to SPRITE_MAX_SCALE (sprite.h); they have to fit between left and right
+  int16_t left;              // where they swim along the water, px; they come in and go out at its left and right
+  int16_t right;             // exclusive
+  int16_t water_y;           // px: the line of the water's surface, which they swim on, half in the water
+  SurfaceRef surface;        // if not NULL, they float on it instead, around water_y; not owned, must outlive them
+  int16_t bottom;            // px: those who sink are gone below this, e.g. the display's height
+  BloodRef blood;            // what the bitten and snatched bleed into; NULL: they don't; not owned, must outlive them
   SwimmersHandlers handlers; // what happens to prey; all NULL: nothing
   void *context;             // handed to the handlers
 } SwimmersOptions;

@@ -115,14 +115,13 @@ static void prv_spurt(SwimmerRef swimmer, float offset_y, uint8_t count, float s
   if (!swimmer->blood || count == 0) {
     return;
   }
-  blood_spurt(swimmer->blood,
-              BloodSpurt{.x = swimmer->x + swimmer->width / 2.0f,
-                         .y = swimmer->y + swimmer->rise + swimmer->depth + swimmer->height / 2.0f + offset_y,
-                         .vx = swimmer->speed,
-                         .vy = 0,
-                         .count = count,
-                         .speed = speed * swimmer->scale,
-                         .is_up = is_up});
+  blood_spurt(swimmer->blood, BloodSpurt{.x = swimmer->x + swimmer->width / 2.0f,
+                                         .y = swimmer->y + swimmer->rise + swimmer->depth + swimmer->height / 2.0f + offset_y,
+                                         .vx = swimmer->speed,
+                                         .vy = 0,
+                                         .count = count,
+                                         .speed = speed * swimmer->scale,
+                                         .is_up = is_up});
 }
 
 // Spurts blood up out of the water and into it now and then while he struggles, and leaves a trail as he sinks.
@@ -151,8 +150,7 @@ static void prv_move(SwimmerRef swimmer, float min_x, float max_x, float seconds
 }
 
 SwimmerRef swimmer_init(SwimmerOptions options) {
-  GUARD_OPTIONS(options.scale >= 1 && options.scale <= SPRITE_MAX_SCALE, "Swimmer scale must be 1 to %d",
-                SPRITE_MAX_SCALE);
+  GUARD_OPTIONS(options.scale >= 1 && options.scale <= SPRITE_MAX_SCALE, "Swimmer scale must be 1 to %d", SPRITE_MAX_SCALE);
   const Person *person = &s_people[random(PEOPLE_COUNT)];
   int16_t width = sprite_get_width(person->sheet, options.scale);
   GUARD_OPTIONS(options.left + width <= options.right, "Swimmer doesn't fit in its area");
@@ -258,8 +256,7 @@ SpriteClip swimmer_get_carried(SwimmerRef swimmer) {
   if (!swimmer_get_prey(swimmer, NULL)) {
     return SpriteClip{};
   }
-  return SpriteClip{
-      .sheet = swimmer->person->sheet, .animation = swimmer->person->sink_animation, .scale = swimmer->scale};
+  return SpriteClip{.sheet = swimmer->person->sheet, .animation = swimmer->person->sink_animation, .scale = swimmer->scale};
 }
 
 void swimmer_snatch(SwimmerRef swimmer) {

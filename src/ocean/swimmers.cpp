@@ -91,8 +91,7 @@ static void prv_remove_gone(SwimmersRef swimmers) {
 }
 
 SwimmersRef swimmers_init(SwimmersOptions options) {
-  GUARD_OPTIONS(options.min_count <= options.max_count && options.max_count >= 1 &&
-                    options.max_count <= SWIMMERS_MAX_COUNT,
+  GUARD_OPTIONS(options.min_count <= options.max_count && options.max_count >= 1 && options.max_count <= SWIMMERS_MAX_COUNT,
                 "Swimmers need min_count <= max_count, 1 <= max_count <= %d", SWIMMERS_MAX_COUNT);
 
   ALLOC_REF(SwimmersRef, swimmers);

@@ -73,8 +73,7 @@ static void prv_remove_gone(PiranhasRef piranhas) {
 }
 
 PiranhasRef piranhas_init(PiranhasOptions options) {
-  GUARD_OPTIONS(options.min_count >= 1 && options.min_count <= options.max_count &&
-                    options.max_count <= PIRANHAS_MAX_COUNT,
+  GUARD_OPTIONS(options.min_count >= 1 && options.min_count <= options.max_count && options.max_count <= PIRANHAS_MAX_COUNT,
                 "Piranhas need 1 <= min_count <= max_count <= %d", PIRANHAS_MAX_COUNT);
 
   ALLOC_REF(PiranhasRef, piranhas);

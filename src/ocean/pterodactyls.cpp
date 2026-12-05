@@ -50,8 +50,8 @@ static void prv_remove_gone(PterodactylsRef pterodactyls) {
 }
 
 PterodactylsRef pterodactyls_init(PterodactylsOptions options) {
-  GUARD_OPTIONS(options.max_count >= 1 && options.max_count <= PTERODACTYLS_MAX_COUNT,
-                "Pterodactyls need 1 <= max_count <= %d", PTERODACTYLS_MAX_COUNT);
+  GUARD_OPTIONS(options.max_count >= 1 && options.max_count <= PTERODACTYLS_MAX_COUNT, "Pterodactyls need 1 <= max_count <= %d",
+                PTERODACTYLS_MAX_COUNT);
 
   ALLOC_REF(PterodactylsRef, pterodactyls);
   pterodactyls->options = options;

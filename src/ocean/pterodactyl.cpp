@@ -50,8 +50,7 @@ static float prv_random(float from, float to) {
 }
 
 PterodactylRef pterodactyl_init(PterodactylOptions options) {
-  GUARD_OPTIONS(options.scale >= 1 && options.scale <= SPRITE_MAX_SCALE, "Pterodactyl scale must be 1 to %d",
-                SPRITE_MAX_SCALE);
+  GUARD_OPTIONS(options.scale >= 1 && options.scale <= SPRITE_MAX_SCALE, "Pterodactyl scale must be 1 to %d", SPRITE_MAX_SCALE);
   int16_t width = sprite_get_width(&pterodactyl_sheet, options.scale);
   int16_t height = sprite_get_height(&pterodactyl_sheet, options.scale);
   int16_t glide = GLIDE_HEIGHT * options.scale;
@@ -90,18 +89,16 @@ static void prv_drip(PterodactylRef pterodactyl, uint32_t now, float seconds) {
   }
   pterodactyl->drip = random(MIN_DRIP_MS, MAX_DRIP_MS) / 1000.0f;
   SpriteClip *carried = &pterodactyl->carried;
-  int16_t feet_x =
-      pterodactyl->speed < 0 ? pterodactyl->width - FEET_X * pterodactyl->scale : FEET_X * pterodactyl->scale;
+  int16_t feet_x = pterodactyl->speed < 0 ? pterodactyl->width - FEET_X * pterodactyl->scale : FEET_X * pterodactyl->scale;
   float carried_top =
       pterodactyl->y + prv_get_glide(pterodactyl, now) + FEET_Y * pterodactyl->scale - CARRIED_TOP * carried->scale;
-  blood_spurt(pterodactyl->blood,
-              BloodSpurt{.x = pterodactyl->x + feet_x,
-                         .y = carried_top + sprite_get_height(carried->sheet, carried->scale) * 0.6f,
-                         .vx = pterodactyl->speed,
-                         .vy = -(float)CLIMB_SPEED * pterodactyl->scale,
-                         .count = (uint8_t)random(1, DRIP_DROPS + 1),
-                         .speed = (float)DRIP_SPEED * pterodactyl->scale,
-                         .is_up = false});
+  blood_spurt(pterodactyl->blood, BloodSpurt{.x = pterodactyl->x + feet_x,
+                                             .y = carried_top + sprite_get_height(carried->sheet, carried->scale) * 0.6f,
+                                             .vx = pterodactyl->speed,
+                                             .vy = -(float)CLIMB_SPEED * pterodactyl->scale,
+                                             .count = (uint8_t)random(1, DRIP_DROPS + 1),
+                                             .speed = (float)DRIP_SPEED * pterodactyl->scale,
+                                             .is_up = false});
 }
 
 void pterodactyl_move(PterodactylRef pterodactyl, uint32_t now, float seconds) {

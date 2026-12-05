@@ -131,8 +131,7 @@ static void prv_move(float *position, float *speed, float min_position, float ma
 }
 
 PiranhaRef piranha_init(PiranhaOptions options) {
-  GUARD_OPTIONS(options.scale >= 1 && options.scale <= SPRITE_MAX_SCALE, "Piranha scale must be 1 to %d",
-                SPRITE_MAX_SCALE);
+  GUARD_OPTIONS(options.scale >= 1 && options.scale <= SPRITE_MAX_SCALE, "Piranha scale must be 1 to %d", SPRITE_MAX_SCALE);
   int16_t width = sprite_get_width(&piranha_sheet, options.scale);
   int16_t height = sprite_get_height(&piranha_sheet, options.scale);
   GUARD_OPTIONS(options.left + width <= options.right && options.top + height <= options.bottom,
