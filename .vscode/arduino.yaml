@@ -2,4 +2,4 @@ sketch: pico.ino
 output: build
 configuration: variantchip=RP2350A,flash=16777216_8388608,psramcs=GPIOnone,psram=0mb,psramfreq=freq109,freq=150,arch=arm,opt=Small,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=picosdk,ipbtstack=ipv4only,uploadmethod=default
 board: rp2040:rp2040:generic_rp2350
-port: /dev/tty.usbmodem1101
+port: /dev/tty.usbmodem101

@@ -40,3 +40,8 @@
       return NULL;                                                                                                                         \
     }                                                                                                                                      \
   } while (0)
+
+// Whether `duration_ms` has passed from `since_ms` to `now` (millis()), also across millis() wrapping around.
+inline bool has_elapsed(uint32_t now, uint32_t since_ms, uint32_t duration_ms) {
+  return now - since_ms >= duration_ms;
+}

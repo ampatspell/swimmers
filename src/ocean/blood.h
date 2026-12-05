@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../base/display.h"
+#include "../base/point.h"
 #include "surface.h"
 
 #define BLOOD_MAX_DROPS 384 // flying or spreading at once; a new one takes the place of the oldest
@@ -16,13 +17,11 @@ typedef struct {
 } BloodOptions;
 
 typedef struct {
-  float x; // where it comes from, display px
-  float y;
-  float vx; // px a second, of whatever it comes from, which every drop keeps, e.g. a pterodactyl flying on
-  float vy;
-  uint8_t count; // drops
-  float speed;   // px a second: the most a drop is flung out with
-  bool is_up;    // only upwards, in a fountain; else every way
+  Point position; // where it comes from, display px
+  Point velocity; // px a second, of whatever it comes from, which every drop keeps, e.g. a pterodactyl flying on
+  uint8_t count;  // drops
+  float speed;    // px a second: the most a drop is flung out with
+  bool is_up;     // only upwards, in a fountain; else every way
 } BloodSpurt;
 
 // Blood: drops that fly through the air, fall into the water and spread out in it as red clouds, which fade into the

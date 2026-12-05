@@ -19,10 +19,8 @@
 #define SPLASH_COLOR RGB565(250, 90, 85) // the first moment of a cloud, where a drop hit the water
 
 typedef struct {
-  float x; // px
-  float y;
-  float vx; // px a second
-  float vy;
+  Point position;   // px
+  Point velocity;   // px a second
   uint16_t age_ms;  // since it spread out in the water
   uint16_t life_ms; // until it has faded; 0 for a drop in the air, or none
   uint8_t radius;   // px that it grows to as a cloud; its size in the air
@@ -50,8 +48,8 @@ static uint16_t prv_mix(uint16_t a, uint16_t b, int t) {
 
 static void prv_spread(Drop *drop) {
   drop->is_cloud = true;
-  drop->vx *= SPLASH;
-  drop->vy *= SPLASH;
+  drop->velocity.x *= SPLASH;
+  drop->velocity.y *= SPLASH;
   drop->age_ms = 0;
   drop->life_ms = random(MIN_CLOUD_MS, MAX_CLOUD_MS);
   drop->radius = random(MIN_CLOUD_RADIUS, MAX_CLOUD_RADIUS + 1);
@@ -75,12 +73,16 @@ void blood_spurt(BloodRef blood, BloodSpurt spurt) {
     // Up: from up and a little to the sides to straight up, else any way; faster ones fewer.
     float angle = spurt.is_up ? prv_random(-PI * 0.85f, -PI * 0.15f) : prv_random(0, 2 * PI);
     float speed = spurt.speed * sqrtf(prv_random(0.05f, 1));
-    *drop = Drop{.x = spurt.x,
-                 .y = spurt.y,
-                 .vx = spurt.vx + cosf(angle) * speed,
-                 .vy = spurt.vy + sinf(angle) * speed,
-                 .radius = (uint8_t)(random(3) == 0 ? 2 : 1),
-                 .is_alive = true};
+    Point velocity = {
+        .x = spurt.velocity.x + cosf(angle) * speed,
+        .y = spurt.velocity.y + sinf(angle) * speed,
+    };
+    *drop = Drop{
+        .position = spurt.position,
+        .velocity = velocity,
+        .radius = (uint8_t)(random(3) == 0 ? 2 : 1),
+        .is_alive = true,
+    };
   }
 }
 
@@ -97,22 +99,22 @@ void blood_update(BloodRef blood, uint32_t now, float seconds) {
       continue;
     }
     if (drop->is_cloud) {
-      drop->vx *= drag;
-      drop->vy = drop->vy * drag + SINK_SPEED * (1 - drag);
+      drop->velocity.x *= drag;
+      drop->velocity.y = drop->velocity.y * drag + SINK_SPEED * (1 - drag);
     } else {
-      drop->vy += GRAVITY * seconds;
+      drop->velocity.y += GRAVITY * seconds;
     }
-    drop->x += drop->vx * seconds;
-    drop->y += drop->vy * seconds;
-    if (drop->x < options->left || drop->x >= options->right || drop->y >= options->bottom) {
+    drop->position.x += drop->velocity.x * seconds;
+    drop->position.y += drop->velocity.y * seconds;
+    if (drop->position.x < options->left || drop->position.x >= options->right || drop->position.y >= options->bottom) {
       drop->is_alive = false;
       continue;
     }
-    float surface_y = surface_get_y(options->surface, drop->x, now);
-    if (!drop->is_cloud && drop->y >= surface_y) {
+    float surface_y = surface_get_y(options->surface, drop->position.x, now);
+    if (!drop->is_cloud && drop->position.y >= surface_y) {
       prv_spread(drop);
     } else if (drop->is_cloud) {
-      drop->y = max(drop->y, surface_y); // floats on the surface, if it's there, as it rises and falls
+      drop->position.y = max(drop->position.y, surface_y); // floats on the surface, if it's there, as it rises and falls
       drop->age_ms += elapsed_ms;
       drop->is_alive = drop->age_ms < drop->life_ms;
     }
@@ -128,8 +130,8 @@ void blood_draw(BloodRef blood, DisplayRef display) {
     if (!drop->is_alive) {
       continue;
     }
-    int16_t x = lroundf(drop->x);
-    int16_t y = lroundf(drop->y);
+    int16_t x = lroundf(drop->position.x);
+    int16_t y = lroundf(drop->position.y);
     if (!drop->is_cloud) {
       display->fillRect(x, y, drop->radius, drop->radius + 1, i % 2 ? DROP_COLOR_2 : DROP_COLOR);
       continue;

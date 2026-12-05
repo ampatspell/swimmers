@@ -30,7 +30,7 @@ static SwimmerRef prv_create(SwimmersRef swimmers, bool is_arriving, float start
 
 // Now and then one more swims in, or one swims out.
 static void prv_change(SwimmersRef swimmers, uint32_t now) {
-  if (now - swimmers->changed_ms < swimmers->change_ms) {
+  if (!has_elapsed(now, swimmers->changed_ms, swimmers->change_ms)) {
     return;
   }
   swimmers->changed_ms = now;

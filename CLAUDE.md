@@ -38,6 +38,7 @@ src/app.cpp/.h            what the device does: the ocean on the display
 src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED, the temperature and the app
 src/base/canvas.cpp/.h    an off-screen buffer to draw on like on the display; owned by the module that creates it
 src/base/display.h        DisplayRef, the type of the library's display, and display_get_size
+src/base/point.h          Point, an x and y in px (or px a second) for places and speeds
 src/base/rgb_led.cpp/.h   the WS2812 LED, driven by PIO; owned by the base
 src/base/temperature.cpp/.h  the chip's built-in temperature sensor; owned by the base
 src/base/util.h           logging, guards
@@ -124,7 +125,7 @@ void ticker_deinit(TickerRef ticker) {
 - Static functions use `prv_`, file-level statics use `s_`.
 - Global hardware/services (display, RGB LED) get one owning module. Modules keep no `static s_<name>` instance and don't refuse a second `_init`: its owner (`Base`, `App`, or the module it belongs to) creates it once and holds the only ref; say "create only one" in the header when a second would clash.
 - Arduino has no event loop: modules that need time get a `<name>_update(ref)`, which drives their handlers. `base_loop` calls `app_update` (state and input, no drawing) and `app_draw`; the app passes on to its features' `<name>_update` and `<name>_draw`.
-- `<name>_draw` runs on every loop, so it returns early unless something changed (`is_dirty`, set at init and on a change). Don't `delay()` in modules: compare `millis()` in `_update`.
+- `<name>_draw` runs on every loop, so it returns early unless something changed (`is_dirty`, set at init and on a change). Don't `delay()` in modules: compare `millis()` in `_update`, with `has_elapsed(now, since_ms, duration_ms)` (util.h).
 - The sketch creates `Base`, which creates `App`, which creates the features. `Base` holds the hardware refs, `App` the features' refs; each converts between its modules in its handlers. Deinit in reverse order of init.
 
 ### Formatting

@@ -29,7 +29,7 @@ static PiranhaRef prv_create(PiranhasRef piranhas, bool is_arriving, float start
 
 // Now and then one more swims in, or one swims out.
 static void prv_change(PiranhasRef piranhas, uint32_t now) {
-  if (now - piranhas->changed_ms < piranhas->change_ms) {
+  if (!has_elapsed(now, piranhas->changed_ms, piranhas->change_ms)) {
     return;
   }
   piranhas->changed_ms = now;

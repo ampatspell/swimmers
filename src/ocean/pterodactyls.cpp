@@ -15,7 +15,7 @@ struct Pterodactyls {
 
 // Now and then one flies in, if there's room for it.
 static void prv_arrive(PterodactylsRef pterodactyls, uint32_t now) {
-  if (now - pterodactyls->arrived_ms < pterodactyls->arrival_ms) {
+  if (!has_elapsed(now, pterodactyls->arrived_ms, pterodactyls->arrival_ms)) {
     return;
   }
   pterodactyls->arrived_ms = now;

@@ -1,4 +1,5 @@
 #include "swimmer.h"
+#include "../base/point.h"
 #include "../base/util.h"
 #include "../sprites/generated/caveman.h"
 #include "../sprites/generated/cavewoman.h"
@@ -60,14 +61,13 @@ struct Swimmer {
   int16_t width; // px
   int16_t min_x; // of its top left corner, px
   int16_t max_x;
-  int16_t y;          // of its top left corner, before the bob
   int16_t height;     // px
   int16_t water_y;    // px
   SurfaceRef surface; // not owned; NULL: the water is still
   float rise;         // px the surface is below water_y under its middle, negative above; it stops once it sinks
   int16_t bottom;     // px: sunk below this, it's gone
   float depth;        // px it has sunk
-  float x;            // of the top left corner, px
+  Point position;     // of the top left corner, px; y before the bob, rise and sinking
   float speed;        // along x, negative is left
   float cruise;       // the speed it wants, either way
   bool is_right;      // the way it wants to go; it faces the way it goes
@@ -106,7 +106,7 @@ static uint8_t prv_get_animation(SwimmerRef swimmer) {
   if (swimmer->struggle > 0) {
     return swimmer->person->sink_animation;
   }
-  bool is_halfway = swimmer->depth >= (swimmer->bottom - swimmer->y) / 2.0f;
+  bool is_halfway = swimmer->depth >= (swimmer->bottom - swimmer->position.y) / 2.0f;
   return is_halfway ? swimmer->person->sunk_animation : swimmer->person->sink_animation;
 }
 
@@ -115,13 +115,17 @@ static void prv_spurt(SwimmerRef swimmer, float offset_y, uint8_t count, float s
   if (!swimmer->blood || count == 0) {
     return;
   }
-  blood_spurt(swimmer->blood, BloodSpurt{.x = swimmer->x + swimmer->width / 2.0f,
-                                         .y = swimmer->y + swimmer->rise + swimmer->depth + swimmer->height / 2.0f + offset_y,
-                                         .vx = swimmer->speed,
-                                         .vy = 0,
-                                         .count = count,
-                                         .speed = speed * swimmer->scale,
-                                         .is_up = is_up});
+  Point position = {
+      .x = swimmer->position.x + swimmer->width / 2.0f,
+      .y = swimmer->position.y + swimmer->rise + swimmer->depth + swimmer->height / 2.0f + offset_y,
+  };
+  blood_spurt(swimmer->blood, BloodSpurt{
+                                  .position = position,
+                                  .velocity = {.x = swimmer->speed, .y = 0},
+                                  .count = count,
+                                  .speed = speed * swimmer->scale,
+                                  .is_up = is_up,
+                              });
 }
 
 // Spurts blood up out of the water and into it now and then while he struggles, and leaves a trail as he sinks.
@@ -142,9 +146,9 @@ static void prv_bleed(SwimmerRef swimmer, float seconds) {
 
 // Along x; stops at the edges.
 static void prv_move(SwimmerRef swimmer, float min_x, float max_x, float seconds) {
-  swimmer->x += swimmer->speed * seconds;
-  if (swimmer->x < min_x || swimmer->x > max_x) {
-    swimmer->x = swimmer->x < min_x ? min_x : max_x;
+  swimmer->position.x += swimmer->speed * seconds;
+  if (swimmer->position.x < min_x || swimmer->position.x > max_x) {
+    swimmer->position.x = swimmer->position.x < min_x ? min_x : max_x;
     swimmer->speed = 0;
   }
 }
@@ -163,7 +167,7 @@ SwimmerRef swimmer_init(SwimmerOptions options) {
   swimmer->min_x = options.left;
   swimmer->max_x = options.right - width;
   swimmer->height = sprite_get_height(person->sheet, options.scale);
-  swimmer->y = options.water_y - swimmer->height / 2;
+  swimmer->position.y = options.water_y - swimmer->height / 2;
   swimmer->water_y = options.water_y;
   swimmer->surface = options.surface;
   swimmer->bottom = options.bottom;
@@ -174,9 +178,9 @@ SwimmerRef swimmer_init(SwimmerOptions options) {
   swimmer->is_right = random(2) == 0;
   swimmer->is_arriving = options.is_arriving;
   if (options.is_arriving) {
-    swimmer->x = swimmer->is_right ? swimmer->min_x - width : swimmer->max_x + width; // just outside
+    swimmer->position.x = swimmer->is_right ? swimmer->min_x - width : swimmer->max_x + width; // just outside
   } else {
-    swimmer->x = swimmer->min_x + (swimmer->max_x - swimmer->min_x) * options.start_x;
+    swimmer->position.x = swimmer->min_x + (swimmer->max_x - swimmer->min_x) * options.start_x;
   }
   swimmer->speed = swimmer->is_right ? swimmer->cruise : -swimmer->cruise;
   swimmer->bob_ms = random(MIN_BOB_MS, MAX_BOB_MS);
@@ -189,12 +193,12 @@ void swimmer_steer(SwimmerRef swimmer, uint32_t now, float seconds) {
     return;
   }
   if (swimmer->surface && (!swimmer->is_sinking || swimmer->struggle > 0)) {
-    swimmer->rise = surface_get_y(swimmer->surface, swimmer->x + swimmer->width / 2.0f, now) - swimmer->water_y;
+    swimmer->rise = surface_get_y(swimmer->surface, swimmer->position.x + swimmer->width / 2.0f, now) - swimmer->water_y;
   }
   if (swimmer->is_sinking) {
     return;
   }
-  if (now - swimmer->decided_ms >= swimmer->decision_ms) {
+  if (has_elapsed(now, swimmer->decided_ms, swimmer->decision_ms)) {
     prv_decide(swimmer, now);
     if (!swimmer->is_arriving && !swimmer->is_leaving && random(TURN_CHANCE) == 0) {
       swimmer->is_right = !swimmer->is_right;
@@ -203,9 +207,9 @@ void swimmer_steer(SwimmerRef swimmer, uint32_t now, float seconds) {
   // Also turns one that's arriving into the area.
   if (swimmer->is_leaving) {
     // keeps going
-  } else if (swimmer->x < swimmer->min_x + EDGE_DISTANCE) {
+  } else if (swimmer->position.x < swimmer->min_x + EDGE_DISTANCE) {
     swimmer->is_right = true;
-  } else if (swimmer->x > swimmer->max_x - EDGE_DISTANCE) {
+  } else if (swimmer->position.x > swimmer->max_x - EDGE_DISTANCE) {
     swimmer->is_right = false;
   }
   float want = swimmer->is_right ? swimmer->cruise : -swimmer->cruise;
@@ -230,7 +234,7 @@ void swimmer_move(SwimmerRef swimmer, float seconds) {
   // Coming in or going out, it can be up to all of itself outside the area.
   int16_t outside = swimmer->is_arriving || swimmer->is_leaving ? swimmer->width : 0;
   prv_move(swimmer, swimmer->min_x - outside, swimmer->max_x + outside, seconds);
-  if (swimmer->is_arriving && swimmer->x >= swimmer->min_x && swimmer->x <= swimmer->max_x) {
+  if (swimmer->is_arriving && swimmer->position.x >= swimmer->min_x && swimmer->position.x <= swimmer->max_x) {
     swimmer->is_arriving = false;
   }
 }
@@ -240,12 +244,12 @@ bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey) {
     return false;
   }
   // Only where all of him can be seen, so that nobody bites or snatches him outside of it.
-  if (swimmer->x < swimmer->min_x || swimmer->x > swimmer->max_x) {
+  if (swimmer->position.x < swimmer->min_x || swimmer->position.x > swimmer->max_x) {
     return false;
   }
   if (prey) {
-    *prey = DisplayRect{.x = (int16_t)lroundf(swimmer->x),
-                        .y = (int16_t)lroundf(swimmer->y + swimmer->rise),
+    *prey = DisplayRect{.x = (int16_t)lroundf(swimmer->position.x),
+                        .y = (int16_t)lroundf(swimmer->position.y + swimmer->rise),
                         .width = swimmer->width,
                         .height = swimmer->height};
   }
@@ -287,7 +291,7 @@ void swimmer_leave(SwimmerRef swimmer) {
   }
   swimmer->is_leaving = true;
   swimmer->is_arriving = false;
-  swimmer->is_right = swimmer->max_x - swimmer->x < swimmer->x - swimmer->min_x;
+  swimmer->is_right = swimmer->max_x - swimmer->position.x < swimmer->position.x - swimmer->min_x;
 }
 
 bool swimmer_is_leaving(SwimmerRef swimmer) {
@@ -299,12 +303,12 @@ bool swimmer_is_gone(SwimmerRef swimmer) {
     return true;
   }
   if (swimmer && swimmer->is_sinking) {
-    return swimmer->y + swimmer->rise + swimmer->depth >= swimmer->bottom;
+    return swimmer->position.y + swimmer->rise + swimmer->depth >= swimmer->bottom;
   }
   if (!swimmer || !swimmer->is_leaving) {
     return false;
   }
-  return swimmer->x <= swimmer->min_x - swimmer->width || swimmer->x >= swimmer->max_x + swimmer->width;
+  return swimmer->position.x <= swimmer->min_x - swimmer->width || swimmer->position.x >= swimmer->max_x + swimmer->width;
 }
 
 void swimmer_draw(SwimmerRef swimmer, DisplayRef display, uint32_t now) {
@@ -317,8 +321,8 @@ void swimmer_draw(SwimmerRef swimmer, DisplayRef display, uint32_t now) {
   float shake = is_struggling ? sinf(2 * PI * (now % SHAKE_MS) / SHAKE_MS) * SHAKE_WIDTH * swimmer->scale : 0;
   sprite_draw(SpriteDrawOptions{.display = display,
                                 .sheet = swimmer->person->sheet,
-                                .x = (int16_t)lroundf(swimmer->x + shake),
-                                .y = (int16_t)lroundf(swimmer->y + swimmer->rise + swimmer->depth + bob),
+                                .x = (int16_t)lroundf(swimmer->position.x + shake),
+                                .y = (int16_t)lroundf(swimmer->position.y + swimmer->rise + swimmer->depth + bob),
                                 .animation = prv_get_animation(swimmer),
                                 .frame = now / FRAME_MS + swimmer->phase,
                                 .scale = swimmer->scale,

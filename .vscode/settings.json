@@ -1,7 +1,13 @@
 {
-  "workbench.colorTheme": "One Monokai",
   "cSpell.words": [
+    "cavewoman",
     "Deinits",
     "Waveshare"
-  ]
+  ],
+  "search.exclude": {
+    "build": true
+  },
+  "C_Cpp.files.exclude": {
+    "**/build/sketch": true
+  }
 }

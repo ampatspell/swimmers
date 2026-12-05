@@ -1,4 +1,5 @@
 #include "pterodactyl.h"
+#include "../base/point.h"
 #include "../base/util.h"
 #include "../sprites/generated/pterodactyl.h"
 
@@ -29,14 +30,11 @@
 struct Pterodactyl {
   uint8_t scale;
   int16_t width; // px
-  int16_t min_x; // of its top left corner, px, just outside the area
-  int16_t max_x;
-  int16_t min_y; // of its top left corner, px, before the glide
-  int16_t max_y;
-  float y;       // of its top left corner, before the glide
+  Point min;     // of its top left corner, px: x just outside the area, y before the glide
+  Point max;
   int16_t glide; // px up and down
   uint16_t glide_ms;
-  float x;            // of the top left corner, px
+  Point position;     // of the top left corner, px, before the glide
   float speed;        // along x, negative is left
   SpriteClip carried; // without a sheet when it carries nothing
   BloodRef blood;     // not owned; NULL: what it carries doesn't bleed
@@ -60,17 +58,17 @@ PterodactylRef pterodactyl_init(PterodactylOptions options) {
   pterodactyl->scale = options.scale;
   pterodactyl->blood = options.blood;
   pterodactyl->width = width;
-  pterodactyl->min_x = options.left - width;
-  pterodactyl->max_x = options.right;
+  pterodactyl->min.x = options.left - width;
+  pterodactyl->max.x = options.right;
   pterodactyl->glide = glide;
   pterodactyl->glide_ms = random(MIN_GLIDE_MS, MAX_GLIDE_MS);
-  pterodactyl->min_y = options.top + glide;
-  pterodactyl->max_y = options.bottom - height - glide;
-  pterodactyl->y = prv_random(pterodactyl->min_y, pterodactyl->max_y);
+  pterodactyl->min.y = options.top + glide;
+  pterodactyl->max.y = options.bottom - height - glide;
+  pterodactyl->position.y = prv_random(pterodactyl->min.y, pterodactyl->max.y);
 
   bool is_right = random(2) == 0;
   float speed = prv_random(MIN_SPEED, MAX_SPEED) * options.scale;
-  pterodactyl->x = is_right ? pterodactyl->min_x : pterodactyl->max_x;
+  pterodactyl->position.x = is_right ? pterodactyl->min.x : pterodactyl->max.x;
   pterodactyl->speed = is_right ? speed : -speed;
   return pterodactyl;
 }
@@ -78,6 +76,15 @@ PterodactylRef pterodactyl_init(PterodactylOptions options) {
 // Up and down, px, at `now`.
 static float prv_get_glide(PterodactylRef pterodactyl, uint32_t now) {
   return sinf(2 * PI * (now % pterodactyl->glide_ms) / pterodactyl->glide_ms) * pterodactyl->glide;
+}
+
+// Where its feet are, px, before the glide: under its belly, whichever way it faces.
+static Point prv_get_feet(PterodactylRef pterodactyl) {
+  int16_t feet_x = pterodactyl->speed < 0 ? pterodactyl->width - FEET_X * pterodactyl->scale : FEET_X * pterodactyl->scale;
+  return Point{
+      .x = pterodactyl->position.x + feet_x,
+      .y = pterodactyl->position.y + FEET_Y * pterodactyl->scale,
+  };
 }
 
 // Now and then a few drops fall from the middle of what it carries.
@@ -88,29 +95,37 @@ static void prv_drip(PterodactylRef pterodactyl, uint32_t now, float seconds) {
   }
   pterodactyl->drip = random(MIN_DRIP_MS, MAX_DRIP_MS) / 1000.0f;
   SpriteClip *carried = &pterodactyl->carried;
-  int16_t feet_x = pterodactyl->speed < 0 ? pterodactyl->width - FEET_X * pterodactyl->scale : FEET_X * pterodactyl->scale;
-  float carried_top = pterodactyl->y + prv_get_glide(pterodactyl, now) + FEET_Y * pterodactyl->scale - CARRIED_TOP * carried->scale;
-  blood_spurt(pterodactyl->blood, BloodSpurt{.x = pterodactyl->x + feet_x,
-                                             .y = carried_top + sprite_get_height(carried->sheet, carried->scale) * 0.6f,
-                                             .vx = pterodactyl->speed,
-                                             .vy = -(float)CLIMB_SPEED * pterodactyl->scale,
-                                             .count = (uint8_t)random(1, DRIP_DROPS + 1),
-                                             .speed = (float)DRIP_SPEED * pterodactyl->scale,
-                                             .is_up = false});
+  Point feet = prv_get_feet(pterodactyl);
+  float carried_top = feet.y + prv_get_glide(pterodactyl, now) - CARRIED_TOP * carried->scale;
+  Point position = {
+      .x = feet.x,
+      .y = carried_top + sprite_get_height(carried->sheet, carried->scale) * 0.6f,
+  };
+  Point velocity = {
+      .x = pterodactyl->speed,
+      .y = -(float)CLIMB_SPEED * pterodactyl->scale,
+  };
+  blood_spurt(pterodactyl->blood, BloodSpurt{
+                                      .position = position,
+                                      .velocity = velocity,
+                                      .count = (uint8_t)random(1, DRIP_DROPS + 1),
+                                      .speed = (float)DRIP_SPEED * pterodactyl->scale,
+                                      .is_up = false,
+                                  });
 }
 
 void pterodactyl_move(PterodactylRef pterodactyl, uint32_t now, float seconds) {
   if (!pterodactyl) {
     return;
   }
-  pterodactyl->x += pterodactyl->speed * seconds;
+  pterodactyl->position.x += pterodactyl->speed * seconds;
   if (pterodactyl->carried.sheet) {
-    pterodactyl->y = max(pterodactyl->y - CLIMB_SPEED * pterodactyl->scale * seconds, (float)pterodactyl->min_y);
+    pterodactyl->position.y = max(pterodactyl->position.y - CLIMB_SPEED * pterodactyl->scale * seconds, pterodactyl->min.y);
     prv_drip(pterodactyl, now, seconds);
   } else if (pterodactyl->has_prey) {
     float step = HUNT_SPEED * pterodactyl->scale * seconds;
-    float y = pterodactyl->y + constrain(pterodactyl->prey_y - pterodactyl->y, -step, step);
-    pterodactyl->y = constrain(y, (float)pterodactyl->min_y, (float)pterodactyl->max_y);
+    float y = pterodactyl->position.y + constrain(pterodactyl->prey_y - pterodactyl->position.y, -step, step);
+    pterodactyl->position.y = constrain(y, pterodactyl->min.y, pterodactyl->max.y);
   }
 }
 
@@ -119,10 +134,10 @@ void pterodactyl_set_prey(PterodactylRef pterodactyl, const DisplayRect *prey, u
     return;
   }
   pterodactyl->has_prey = false;
-  float feet_x = pterodactyl->x + FEET_X * pterodactyl->scale;
+  Point feet = prv_get_feet(pterodactyl);
   float nearest = 0;
   for (int i = 0; prey && i < count; i++) {
-    float ahead = (prey[i].x + prey[i].width / 2.0f - feet_x) * (pterodactyl->speed > 0 ? 1 : -1);
+    float ahead = (prey[i].x + prey[i].width / 2.0f - feet.x) * (pterodactyl->speed > 0 ? 1 : -1);
     if (ahead > 0 && (!pterodactyl->has_prey || ahead < nearest)) {
       pterodactyl->has_prey = true;
       pterodactyl->prey_y = prey[i].y + prey[i].height * HUNT_DEPTH - FEET_Y * pterodactyl->scale;
@@ -135,10 +150,9 @@ bool pterodactyl_snatch(PterodactylRef pterodactyl, DisplayRect prey, SpriteClip
   if (!pterodactyl || pterodactyl->carried.sheet || !carried.sheet) {
     return false;
   }
-  float feet_x = pterodactyl->x + FEET_X * pterodactyl->scale;
-  float feet_y = pterodactyl->y + FEET_Y * pterodactyl->scale;
+  Point feet = prv_get_feet(pterodactyl);
   float reach = pterodactyl->width * PTERODACTYL_REACH;
-  if (feet_x < prey.x - reach || feet_x > prey.x + prey.width + reach || feet_y < prey.y - reach || feet_y > prey.y + prey.height + reach) {
+  if (feet.x < prey.x - reach || feet.x > prey.x + prey.width + reach || feet.y < prey.y - reach || feet.y > prey.y + prey.height + reach) {
     return false;
   }
   pterodactyl->carried = carried;
@@ -149,7 +163,7 @@ bool pterodactyl_is_gone(PterodactylRef pterodactyl) {
   if (!pterodactyl) {
     return false;
   }
-  return pterodactyl->speed > 0 ? pterodactyl->x >= pterodactyl->max_x : pterodactyl->x <= pterodactyl->min_x;
+  return pterodactyl->speed > 0 ? pterodactyl->position.x >= pterodactyl->max.x : pterodactyl->position.x <= pterodactyl->min.x;
 }
 
 void pterodactyl_draw(PterodactylRef pterodactyl, DisplayRef display, uint32_t now) {
@@ -160,21 +174,20 @@ void pterodactyl_draw(PterodactylRef pterodactyl, DisplayRef display, uint32_t n
   bool is_flipped = pterodactyl->speed < 0;
   SpriteClip *carried = &pterodactyl->carried;
   if (carried->sheet) { // behind it, hanging from its feet by the hands
-    int16_t feet_x = (is_flipped ? pterodactyl->width - FEET_X * pterodactyl->scale : FEET_X * pterodactyl->scale);
-    sprite_draw(
-        SpriteDrawOptions{.display = display,
-                          .sheet = carried->sheet,
-                          .x = (int16_t)(lroundf(pterodactyl->x) + feet_x - sprite_get_width(carried->sheet, carried->scale) / 2),
-                          .y = (int16_t)(lroundf(pterodactyl->y + glide) + FEET_Y * pterodactyl->scale - CARRIED_TOP * carried->scale),
-                          .animation = carried->animation,
-                          .frame = now / FRAME_MS,
-                          .scale = carried->scale,
-                          .is_flipped = is_flipped});
+    Point feet = prv_get_feet(pterodactyl);
+    sprite_draw(SpriteDrawOptions{.display = display,
+                                  .sheet = carried->sheet,
+                                  .x = (int16_t)(lroundf(feet.x) - sprite_get_width(carried->sheet, carried->scale) / 2),
+                                  .y = (int16_t)(lroundf(feet.y + glide) - CARRIED_TOP * carried->scale),
+                                  .animation = carried->animation,
+                                  .frame = now / FRAME_MS,
+                                  .scale = carried->scale,
+                                  .is_flipped = is_flipped});
   }
   sprite_draw(SpriteDrawOptions{.display = display,
                                 .sheet = &pterodactyl_sheet,
-                                .x = (int16_t)lroundf(pterodactyl->x),
-                                .y = (int16_t)lroundf(pterodactyl->y + glide),
+                                .x = (int16_t)lroundf(pterodactyl->position.x),
+                                .y = (int16_t)lroundf(pterodactyl->position.y + glide),
                                 .animation = PTERODACTYL_ANIMATION_FLY,
                                 .frame = now / FRAME_MS,
                                 .scale = pterodactyl->scale,

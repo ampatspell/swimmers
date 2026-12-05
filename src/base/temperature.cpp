@@ -25,7 +25,7 @@ void temperature_update(TemperatureRef temperature) {
     return;
   }
   uint32_t now = millis();
-  if (now - temperature->last_ms < temperature->interval_ms) {
+  if (!has_elapsed(now, temperature->last_ms, temperature->interval_ms)) {
     return;
   }
   prv_read(temperature, now);

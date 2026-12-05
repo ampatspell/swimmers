@@ -38,8 +38,9 @@ void piranha_move(PiranhaRef piranha, float seconds);
 void piranha_bite(PiranhaRef piranha, const PiranhaRef *school, uint8_t count, uint32_t now);
 
 // Bites at prey of another kind, if its mouth is at it: within PIRANHA_REACH of the rect, which is in display px.
-// Starts the bite and returns true, or returns true already if it's biting. With a `hold_ms` it then holds on: it stays
-// where it is, biting, for that long, and swims on after. false for NULL, if the prey is out of reach or if it's
+// Starts the bite and returns true, or returns true already if it's biting. With a `hold_ms` it then holds on: it closes
+// in until its mouth is a little into the prey (HOLD_* in piranha.cpp) and stays there, biting, for that long, and swims
+// on after. false for NULL, if the prey is out of reach or if it's
 // holding on to other prey already.
 bool piranha_bite_prey(PiranhaRef piranha, DisplayRect prey, uint32_t hold_ms, uint32_t now);
 
