@@ -239,11 +239,12 @@ void tank_draw(TankRef tank) {
     const Fish *fish = &tank->fish[i];
     // Swimming not all in step, but a bite from its first frame.
     uint32_t frame = fish->is_biting ? (tank->last_ms - fish->met_ms) / FRAME_MS : tank->last_ms / FRAME_MS + i;
+    uint8_t animation = fish->is_biting ? PIRANHA_ANIMATION_BITE : PIRANHA_ANIMATION_SWIM;
     sprite_draw(SpriteDrawOptions{.display = display,
                                   .sheet = &piranha_sheet,
                                   .x = (int16_t)lroundf(fish->x),
                                   .y = (int16_t)lroundf(fish->y),
-                                  .animation = fish->is_biting ? PIRANHA_ANIMATION_BITE : PIRANHA_ANIMATION_SWIM,
+                                  .animation = animation,
                                   .frame = frame,
                                   .scale = tank->options.scale,
                                   .is_flipped = !prv_is_facing_right(fish)});
