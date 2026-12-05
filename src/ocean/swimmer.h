@@ -18,6 +18,7 @@ typedef struct {
   int16_t bottom;     // px: one that sinks is gone once all of it is below this, e.g. the display's height
   float start_x;      // 0 to 1: how far along it starts; not used when it's arriving
   bool is_arriving;   // whether it swims in from outside instead, from the left or right
+  bool is_from_right; // when it's arriving: from the right instead of the left
   BloodRef blood;     // what he bleeds into when he's bitten or snatched; NULL: he doesn't; not owned
 } SwimmerOptions;
 
@@ -56,6 +57,9 @@ void swimmer_snatch(SwimmerRef swimmer);
 // SWIMMER_STRUGGLE_MS, and then sinks, panicking and from halfway down still, straight down to below `bottom`, leaving
 // a trail of blood, where he's gone (swimmer_is_gone). No-op for NULL or one that can't be bitten (swimmer_get_prey).
 void swimmer_sink(SwimmerRef swimmer);
+
+// Where all of its frame is, in display px, as it swims along: without its bob, rise or sinking. {0} for NULL.
+DisplayRect swimmer_get_frame(SwimmerRef swimmer);
 
 // Whether it has been sent away, is sinking or was snatched, gone or not: it won't stay. false for NULL.
 bool swimmer_is_leaving(SwimmerRef swimmer);

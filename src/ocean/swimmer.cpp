@@ -175,7 +175,7 @@ SwimmerRef swimmer_init(SwimmerOptions options) {
 
   uint32_t now = millis();
   prv_decide(swimmer, now);
-  swimmer->is_right = random(2) == 0;
+  swimmer->is_right = options.is_arriving ? !options.is_from_right : random(2) == 0;
   swimmer->is_arriving = options.is_arriving;
   if (options.is_arriving) {
     swimmer->position.x = swimmer->is_right ? swimmer->min_x - width : swimmer->max_x + width; // just outside
@@ -237,6 +237,18 @@ void swimmer_move(SwimmerRef swimmer, float seconds) {
   if (swimmer->is_arriving && swimmer->position.x >= swimmer->min_x && swimmer->position.x <= swimmer->max_x) {
     swimmer->is_arriving = false;
   }
+}
+
+DisplayRect swimmer_get_frame(SwimmerRef swimmer) {
+  if (!swimmer) {
+    return DisplayRect{};
+  }
+  return DisplayRect{
+      .x = (int16_t)lroundf(swimmer->position.x),
+      .y = (int16_t)lroundf(swimmer->position.y),
+      .width = swimmer->width,
+      .height = swimmer->height,
+  };
 }
 
 bool swimmer_get_prey(SwimmerRef swimmer, DisplayRect *prey) {

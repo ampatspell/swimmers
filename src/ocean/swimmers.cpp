@@ -4,6 +4,8 @@
 
 #define MIN_CHANGE_MS 8000 // between one swimmer arriving or leaving and the next
 #define MAX_CHANGE_MS 20000
+#define RETRY_MS 1000     // until one tries to arrive again, when someone is in the way at both sides
+#define ARRIVAL_ROOM 1.5f // in swimmer widths, from the edge: someone closer to it is in the way of one swimming in there
 
 struct Swimmers {
   SwimmersOptions options;
@@ -13,7 +15,7 @@ struct Swimmers {
   SwimmerRef people[SWIMMERS_MAX_COUNT]; // the first count of them
 };
 
-static SwimmerRef prv_create(SwimmersRef swimmers, bool is_arriving, float start_x) {
+static SwimmerRef prv_create(SwimmersRef swimmers, bool is_arriving, bool is_from_right, float start_x) {
   SwimmersOptions *options = &swimmers->options;
   return swimmer_init(SwimmerOptions{
       .scale = options->scale,
@@ -24,11 +26,24 @@ static SwimmerRef prv_create(SwimmersRef swimmers, bool is_arriving, float start
       .bottom = options->bottom,
       .start_x = start_x,
       .is_arriving = is_arriving,
+      .is_from_right = is_from_right,
       .blood = options->blood,
   });
 }
 
-// Now and then one more swims in, or one swims out.
+// Whether nobody is near the left or right edge, or just outside it, where a new one would swim in.
+static bool prv_has_room(SwimmersRef swimmers, bool is_right) {
+  for (int i = 0; i < swimmers->count; i++) {
+    DisplayRect frame = swimmer_get_frame(swimmers->people[i]);
+    float room = frame.width * ARRIVAL_ROOM;
+    if (is_right ? frame.x + frame.width > swimmers->options.right - room : frame.x < swimmers->options.left + room) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Now and then one more swims in, at a side where nobody is in the way, or one swims out.
 static void prv_change(SwimmersRef swimmers, uint32_t now) {
   if (!has_elapsed(now, swimmers->changed_ms, swimmers->change_ms)) {
     return;
@@ -43,7 +58,15 @@ static void prv_change(SwimmersRef swimmers, uint32_t now) {
   bool can_arrive = staying < swimmers->options.max_count && swimmers->count < SWIMMERS_MAX_COUNT;
   bool can_leave = staying > swimmers->options.min_count;
   if (can_arrive && (!can_leave || random(2) == 0)) {
-    SwimmerRef swimmer = prv_create(swimmers, true, 0);
+    bool is_from_right = random(2) == 0;
+    if (!prv_has_room(swimmers, is_from_right)) {
+      is_from_right = !is_from_right;
+    }
+    if (!prv_has_room(swimmers, is_from_right)) {
+      swimmers->change_ms = RETRY_MS;
+      return;
+    }
+    SwimmerRef swimmer = prv_create(swimmers, true, is_from_right, 0);
     if (swimmer) { // without memory, the crowd stays as it is
       swimmers->people[swimmers->count++] = swimmer;
     }
@@ -100,7 +123,7 @@ SwimmersRef swimmers_init(SwimmersOptions options) {
   // Spread out from left to right, so that they don't start on top of each other.
   uint8_t count = random(options.min_count, options.max_count + 1);
   for (int i = 0; i < count; i++) {
-    swimmers->people[i] = prv_create(swimmers, false, (i + 0.5f) / count);
+    swimmers->people[i] = prv_create(swimmers, false, false, (i + 0.5f) / count);
     GUARD_INIT(swimmers->people[i], swimmers_deinit, swimmers);
     swimmers->count++;
   }
