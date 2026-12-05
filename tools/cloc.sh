@@ -5,4 +5,4 @@
 #
 # Usage: ./tools/cloc.sh [cloc options]
 cd "$(dirname "$0")/.." || exit 1
-cloc --exclude-dir=generated "$@" pico.ino src tools
+cloc --exclude-dir=generated "$@" swimmers.ino src tools

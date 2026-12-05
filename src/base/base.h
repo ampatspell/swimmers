@@ -9,7 +9,7 @@ typedef struct Base *BaseRef; // opaque: struct is only defined in base.cpp
 // The foundation: sets up the serial log and the display, owns the RGB LED, the temperature sensor and the app.
 // Also seeds random(). Create only one; returns NULL if the display doesn't start or allocation fails. If the LED
 // doesn't start, it goes on without it. First waits up to 2 s for the serial log to be read. Owned by the sketch
-// (pico.ino): setup() creates it, and it lives as long as the board runs.
+// (swimmers.ino): setup() creates it, and it lives as long as the board runs.
 BaseRef base_init(void);
 
 // Call from loop(). Updates the temperature, then updates and draws the app, then sends a screenshot if one was asked

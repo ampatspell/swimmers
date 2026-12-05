@@ -1,4 +1,4 @@
-# pico
+# swimmers
 
 Arduino sketch that tests the **Waveshare RP2350-LCD-1.47-A** (RP2350A, 1.47" 172x320 ST7789 LCD, WS2812 RGB LED). Board: `rp2040:rp2040:generic_rp2350`. Library: GFX Library for Arduino.
 
@@ -35,7 +35,7 @@ The fish is drawn with the piranha of `src/sprites/generated/piranha.h`, a swimm
 Same conventions as the user's timetable sketch (`../timetable`) and Pebble C projects. Write C-style code in C++ files (the GFX library is C++, so modules are `.cpp`).
 
 ```
-pico.ino                  #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
+swimmers.ino                  #include "src/base/base.h"; setup() → base_init(), loop() → base_loop(base); nothing else
 src/app.cpp/.h            what the device does: the ocean on the display
 src/base/base.cpp/.h      the foundation: pins, starts the serial log and the display, owns the RGB LED, the temperature and the app
 src/base/canvas.cpp/.h    an off-screen buffer to draw on like on the display; owned by the module that creates it
@@ -132,8 +132,8 @@ void ticker_deinit(TickerRef ticker) {
 
 ### Formatting
 
-Run `./tools/format.sh` after changing code: it runs `clang-format` (from Homebrew) on `pico.ino` and everything in `src/`.
+Run `./tools/format.sh` after changing code: it runs `clang-format` (from Homebrew) on `swimmers.ino` and everything in `src/`.
 
-`./tools/cloc.sh` counts the lines of `pico.ino`, `src/` and `tools/` with `cloc` (from Homebrew), without the generated sprite headers; options are passed on, e.g. `--by-file`.
+`./tools/cloc.sh` counts the lines of `swimmers.ino`, `src/` and `tools/` with `cloc` (from Homebrew), without the generated sprite headers; options are passed on, e.g. `--by-file`.
 
 `.clang-format`: LLVM base, `IndentWidth: 2`, `UseTab: Never`, `PointerAlignment: Right`, `ColumnLimit: 140`, `AllowShortFunctionsOnASingleLine: None`.

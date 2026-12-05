@@ -9,5 +9,6 @@
   },
   "C_Cpp.files.exclude": {
     "**/build/sketch": true
-  }
+  },
+  "workbench.colorTheme": "One Monokai"
 }
